@@ -205,9 +205,10 @@
   }
 
   function exportPdf() {
-    var conv = U.convs.current && U.convs.current();
-    var title = (conv && conv.title) || '小了对话';
-    var body = (conv && conv.messages || []).map(function (m) {
+    var data = exportable();
+    if (!data) return;
+    var title = data.title;
+    var body = data.messages.map(function (m) {
       if (m.type === 'image') {
         return '<figure><img src="' + U.escape(m.url || '') + '" /><figcaption>' +
           U.escape(m.prompt || '') + '</figcaption></figure>';
