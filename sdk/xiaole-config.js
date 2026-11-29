@@ -50,6 +50,8 @@
 
     // ===== 对外名称与文案 =====
     name: '小了',
+    // 导出对话记录时，固定的系统提示词只用一个 token 占位，不把提示词原文写进文件
+    systemPromptId: 'stable-prompt-1',
     text: {
       unauthorized: '这个域名不属于了了了岭工作室的官方域名',
       placeholder: '和小了说点什么…',

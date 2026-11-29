@@ -140,23 +140,63 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
-  function convText() {
+  // 导出只带「我」和「小了」的对话内容，系统提示词 / 内部标记一律不进文件；
+  // 固定的系统提示词用 token 代替（stable-prompt-1），导回小了才认得出上下文。
+  function cleanMessage(m) {
+    if (!m || !m.role) return null;
+    if (m.role !== 'user' && m.role !== 'assistant') return null;
+    if (m.type === 'image') {
+      return { role: 'assistant', type: 'image', url: m.url || '', prompt: m.prompt || '' };
+    }
+    var body = String(m.content || '')
+      .replace(/\[\[draw[:：][^\]]*\]\]/gi, '')
+      .replace(/\[\[point[:：][^\]]*\]\]/gi, '')
+      .replace(/\[\[kb[:：][^\]]*\]\]/gi, '')
+      .replace(/\[\[tool[:：][^\]]*\]\]/gi, '')
+      .replace(/\[\[mem[:：][^\]]*\]\]/gi, '')
+      .trim();
+    if (!body) return null;
+    return { role: m.role, type: 'text', content: body };
+  }
+
+  function exportable() {
     var conv = U.convs.current && U.convs.current();
-    if (!conv) return '';
-    var lines = ['# ' + (conv.title || '小了对话'), ''];
-    (conv.messages || []).forEach(function (m) {
+    if (!conv) return null;
+    var msgs = (conv.messages || []).map(cleanMessage).filter(Boolean);
+    return {
+      app: 'lelele-xiaole-conv',
+      v: 1,
+      system: (C.systemPromptId || 'stable-prompt-1'),
+      title: conv.title || '小了对话',
+      exportedAt: new Date().toISOString(),
+      messages: msgs
+    };
+  }
+
+  function convText() {
+    var data = exportable();
+    if (!data) return '';
+    var lines = ['# ' + data.title, ''];
+    data.messages.forEach(function (m) {
       if (m.type === 'image') {
-        lines.push('![图片](' + (m.url || '') + ')');
+        if (m.url) lines.push('![图片](' + m.url + ')');
         if (m.prompt) lines.push('> 画面描述：' + m.prompt);
         lines.push('');
         return;
       }
-      lines.push((m.role === 'user' ? '**我**：' : '**小了**：') + String(m.content || ''));
+      lines.push((m.role === 'user' ? '**我**：' : '**小了**：') + m.content);
       lines.push('');
     });
     lines.push('---');
     lines.push('由小了导出 · ' + new Date().toLocaleString());
     return lines.join('\n');
+  }
+
+  function exportJSON() {
+    var data = exportable();
+    if (!data) return;
+    download('xiaole-chat-' + new Date().toISOString().slice(0, 10) + '.json',
+      JSON.stringify(data, null, 2), 'application/json');
   }
 
   function exportMarkdown() {
@@ -184,6 +224,40 @@
       '<h1>' + U.escape(title) + '</h1>' + body +
       '<script>setTimeout(function(){window.print()},400)<\/script>');
     win.document.close();
+  }
+
+  // 导入：把导出文件读回来（只认这个格式），系统提示词用本地当前的，不读文件里的任何指令
+  function importFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var data;
+      try { data = JSON.parse(String(reader.result || '')); } catch (e) {
+        if (NS.ui && NS.ui.showTip) NS.ui.showTip('这个文件不是小了的对话记录', true);
+        return;
+      }
+      if (!data || data.app !== 'lelele-xiaole-conv' || !Array.isArray(data.messages)) {
+        if (NS.ui && NS.ui.showTip) NS.ui.showTip('这个文件不是小了的对话记录', true);
+        return;
+      }
+      var msgs = data.messages.filter(function (m) {
+        return m && (m.role === 'user' || m.role === 'assistant');
+      }).map(function (m) {
+        if (m.type === 'image') {
+          return { role: 'assistant', type: 'image', url: m.url || '', prompt: m.prompt || '', content: '（生成了图片：' + (m.prompt || '') + '）' };
+        }
+        return { role: m.role, type: 'text', content: String(m.content || '') };
+      });
+      var conv = U.convs.create && U.convs.create(data.title || '导入的对话', true);
+      var id = conv && conv.id;
+      if (!id) return;
+      msgs.forEach(function (m) { U.convs.append(m, id); });
+      if (U.convs.switchTo) U.convs.switchTo(id);
+      if (NS.ui && NS.ui.showTip) {
+        NS.ui.showTip('已导入 ' + msgs.length + ' 条（系统提示词按本机的来，所以导进小了上下文才完整）');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
   }
 
   /* ================= 图片面板扩展 ================= */
@@ -332,6 +406,8 @@
       else if (t.id === 'xlp-export-btn') exportMarkdown();
       else if (t.id === 'xlp-pdf-btn') exportPdf();
       else if (t.id === 'xlp-cmd-btn') manageCommands();
+      else if (t.id === 'xlp-export-json') exportJSON();
+      else if (t.id === 'xlp-import-json') { var f = document.getElementById('xlp-import-file'); if (f) f.click(); }
     });
     var group = document.createElement('span');
     group.className = 'xlp-extra-group';
@@ -340,7 +416,10 @@
       '<button class="xlp-btn" id="xlp-theme-btn" title="切换主题">主题:自动</button>' +
       '<button class="xlp-btn" id="xlp-export-btn" title="导出为 Markdown">导出 MD</button>' +
       '<button class="xlp-btn" id="xlp-pdf-btn" title="导出为 PDF（打印）">导出 PDF</button>' +
-      '<button class="xlp-btn" id="xlp-cmd-btn" title="自定义快捷指令">自定义指令</button>';
+      '<button class="xlp-btn" id="xlp-cmd-btn" title="自定义快捷指令">自定义指令</button>' +
+      '<button class="xlp-btn" id="xlp-export-json" title="导出对话记录（不含系统提示词）">导出记录</button>' +
+      '<button class="xlp-btn" id="xlp-import-json" title="导入对话记录">导入记录</button>' +
+      '<input type="file" id="xlp-import-file" accept="application/json,.json" style="display:none" />';
     actions.insertBefore(group, actions.firstChild);
 
     // 窄屏：按钮太多会把顶栏撑高，收进一个「更多」下拉
@@ -355,8 +434,14 @@
     menu.innerHTML = [
       ['搜索聊天记录', 'search'], ['切换主题', 'theme'],
       ['导出 Markdown', 'md'], ['导出 PDF', 'pdf'],
+      ['导出记录(不含提示词)', 'json'], ['导入记录', 'imp'],
       ['自定义指令', 'cmd'], ['本地快照', 'snap']
     ].map(function (x) { return '<button type="button" data-act="' + x[1] + '">' + x[0] + '</button>'; }).join('');
+    var importInput = document.getElementById('xlp-import-file');
+    if (importInput) importInput.addEventListener('change', function () {
+      importFile(this.files && this.files[0]);
+      this.value = '';
+    });
     actions.insertBefore(more, actions.firstChild);
     actions.appendChild(menu);
     more.addEventListener('click', function () {
@@ -372,6 +457,8 @@
       else if (act === 'md') exportMarkdown();
       else if (act === 'pdf') exportPdf();
       else if (act === 'cmd') manageCommands();
+      else if (act === 'json') exportJSON();
+      else if (act === 'imp') { var fi = document.getElementById('xlp-import-file'); if (fi) fi.click(); }
       else if (act === 'snap') { takeSnapshot(false); downloadSnapshot(); }
     });
 
@@ -429,6 +516,7 @@
       search: openSearch, theme: applyTheme, cycleTheme: cycleTheme,
       exportMarkdown: exportMarkdown, exportPdf: exportPdf,
       snapshot: takeSnapshot, downloadSnapshot: downloadSnapshot,
+      exportJSON: exportJSON, exportData: exportable, importFile: importFile,
       commands: manageCommands
     };
   }

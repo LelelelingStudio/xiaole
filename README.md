@@ -347,4 +347,5 @@ https://xiaole.leleleling.site/demo.html
 - **主题**：浅色 / 深色 / 跟随系统三态循环（`lelele-xiaole-theme`）。
 - **角色动作**：`Xiaole.character.act('nod'|'jump'|'think'|'happy'|'wave')`；挥手优先用整帧举手美术，女生不再出现三只手/无袖。
 - **本地快照**：每 7 天自动把「对话 + 记忆 + 工具授权」打成快照存本地（`lelele-xiaole-snapshot`），顶栏「本地快照」可手动刷新并下载 JSON。只在本机，不上传。
+- **导出 / 导入对话记录**：顶栏「导出记录」生成 `xiaole-chat-YYYY-MM-DD.json`，**只含「我」和「小了」的对话内容**，系统提示词不写进文件，只用固定占位 `system: "stable-prompt-1"`；内部指令（`[[draw:]]`/`[[kb:]]`/`[[tool:]]`/`[[mem:]]`）也会被剥掉。顶栏「导入记录」选这个 JSON 就还原成一条新对话——因为系统提示词用的是本机的，所以导回小了上下文才完整，导给别的 AI 只能看到对话本身。API：`Xiaole.extras.exportData()` / `exportJSON()` / `importFile(file)`。
 
