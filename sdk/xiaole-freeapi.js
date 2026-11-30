@@ -471,26 +471,51 @@
     return p ? p.url : null;
   };
 
-  /** 读取工作室官网（*.leleleling.site）的实时正文，仅用免 key 的 r.jina.ai */
+  function htmlToText(html) {
+    try {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script,style,noscript').forEach(function (n) { n.remove(); });
+      var title = (doc.title || '').trim();
+      var text = (doc.body ? doc.body.textContent : '').replace(/\s+/g, ' ').trim();
+      return { title: title, text: text };
+    } catch (e) {
+      return { title: '', text: String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() };
+    }
+  }
+
+  /** 读取工作室官网（*.leleleling.site）的实时正文：优先免 key 跨域代理，再试 r.jina.ai */
   API.siteRead = function (url, max) {
     var u = String(url || '');
-    if (!/^https:\/\/[a-z0-9.-]+\.leleleling\.site\/?$/i.test(u) && !/^https:\/\/(game|xiaole)\.leleleling\.site\/?$/i.test(u)) {
+    if (!/^https:\/\/[a-z0-9.-]+\.leleleling\.site\/?$/i.test(u)) {
       return Promise.reject(new Error('site not allowed'));
     }
     var key = 'site:' + u;
     var saved = cGet(key, 10 * 60 * 1000);
     if (saved) return Promise.resolve(saved);
-    var reader = 'https://r.jina.ai/' + u;
-    return jtext(reader, 15000).then(function (txt) {
-      var body = String(txt || '');
-      if (!body || body.length < 40) throw new Error('empty');
-      var title = (body.match(/Title:\s*(.+)/) || [])[1] || '';
-      var content = body.replace(/^Title:[\s\S]*?Markdown Content:\s*/i, '').trim();
-      content = content.replace(/!\[Image[^\]]*\]\([^)]*\)/g, '').replace(/\n{3,}/g, '\n\n');
+
+    var viaProxy = function () {
+      return jtext('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 12000).then(function (html) {
+        var t = htmlToText(html);
+        if (!t.text || t.text.length < 30) throw new Error('empty');
+        return t;
+      });
+    };
+    var viaJina = function () {
+      return jtext('https://r.jina.ai/' + u, 15000).then(function (txt) {
+        var body = String(txt || '');
+        var title = (body.match(/Title:\s*(.+)/) || [])[1] || '';
+        var content = body.replace(/^Title:[\s\S]*?Markdown Content:\s*/i, '').replace(/!\[Image[^\]]*\]\([^)]*\)/g, '').trim();
+        if (!content || content.length < 30) throw new Error('empty');
+        return { title: title.trim(), text: content };
+      });
+    };
+
+    return viaProxy().catch(viaJina).then(function (t) {
+      var txt = (t.text || '').slice(0, max || 5000);
       var out = {
-        ok: true, tool: 'site', url: u, title: title.trim(),
-        text: content.slice(0, max || 5000),
-        context: '【官网实时内容 ' + u + '】\n' + content.slice(0, max || 5000) + '\n（这是刚抓取的官网正文，回答具体功能/榜单/最新内容时以它为准；没写到的就说官网暂未列出。）'
+        ok: true, tool: 'site', url: u, title: t.title,
+        text: txt,
+        context: '【官网实时内容 ' + u + '】\n' + txt + '\n（这是刚抓取的官网正文，回答具体功能/榜单/最新内容时以它为准；没写到的就说官网暂未列出。）'
       };
       cSet(key, out);
       return out;
