@@ -13,6 +13,8 @@
 
   var U = NS.utils;
   var C = NS.config;
+  var I18N = NS.i18n;
+  function T(k, v) { return I18N && I18N.t ? I18N.t(k, v) : k; }
 
   var KEY = 'lelele-xiaole-memory';
   var MAX = 20;
@@ -142,69 +144,68 @@
       }
 
       box.innerHTML =
-        '<div class="xl-mem-head">她记住的事<span class="xl-mem-close">×</span></div>' +
-        '<div class="xl-mem-sub">全部只存这台浏览器的本地存储，不上传。更换浏览器、清理站点数据或换设备后，这些内容会一起丢失。</div>' +
+        '<div class="xl-mem-head">' + T('mem.title') + '<span class="xl-mem-close">×</span></div>' +
+        '<div class="xl-mem-sub">' + T('mem.sub') + '</div>' +
         '<div class="xl-mem-list">' + (list.length
           ? list.map(function (m) {
             return '<div class="xl-mem-item" data-id="' + m.id + '">' +
               '<span>' + U.escape(m.text) + '</span>' +
-              '<b class="xl-mem-del" title="删除">×</b></div>';
+              '<b class="xl-mem-del" title="' + T('mem.clear') + '">×</b></div>';
           }).join('')
-          : '<div class="xl-mem-empty">还没有记住什么。聊的时候可以让她记住你的习惯。</div>') +
+          : T('mem.empty')) +
         '</div>' +
-        (list.length ? '<div class="xl-mem-foot"><button class="xl-mem-clear">清空记忆</button></div>' : '') +
+        (list.length ? '<div class="xl-mem-foot"><button class="xl-mem-clear">' + T('mem.clear') + '</button></div>' : '') +
 
-        '<div class="xl-mem-sec">你允许过的动作</div>' +
+        '<div class="xl-mem-sec">' + T('mem.actions') + '</div>' +
         '<div class="xl-allow-list">' + (ids.length
           ? ids.map(function (id) {
             return '<div class="xl-allow-item" data-id="' + id + '">' +
               '<span>' + U.escape(labelOf[id] || id) + '</span>' +
-              '<b class="xl-allow-undo">撤销</b></div>';
+              '<b class="xl-allow-undo">' + T('mem.undo') + '</b></div>';
           }).join('')
-          : '<div class="xl-mem-empty">还没有「总是允许」的动作。</div>') +
+          : T('mem.noActions')) +
         '</div>' +
 
         (NS.stats ? NS.stats.html() : '') +
 
-        '<div class="xl-mem-sec">存储空间</div>' +
+        '<div class="xl-mem-sec">' + T('mem.storage') + '</div>' +
         '<div class="xl-store">' +
-        '<div class="xl-store-line" id="xl-store-info">正在读取…</div>' +
-        '<button class="xl-store-btn" id="xl-store-persist">申请持久存储</button>' +
-        '<div class="xl-store-hint">持久存储能让浏览器更不容易自动清理这些数据，但手动清站点数据、换浏览器或换设备仍然会丢失。</div>' +
+        '<div class="xl-store-line" id="xl-store-info">' + T('mem.reading') + '</div>' +
+        '<button class="xl-store-btn" id="xl-store-persist">' + T('mem.persistReq') + '</button>' +
+        '<div class="xl-store-hint">' + T('mem.persistHint') + '</div>' +
         '</div>' +
 
-        '<div class="xl-mem-sec">备份</div>' +
+        '<div class="xl-mem-sec">' + T('mem.backup') + '</div>' +
         '<div class="xl-store">' +
-        '<div class="xl-store-line" id="xl-backup-info">正在统计…</div>' +
+        '<div class="xl-store-line" id="xl-backup-info">' + T('mem.stats') + '</div>' +
         '<div class="xl-backup-row">' +
-        '<button class="xl-store-btn" id="xl-backup-export">导出备份</button>' +
-        '<button class="xl-store-btn xl-store-ghost" id="xl-backup-import">导入备份</button>' +
+        '<button class="xl-store-btn" id="xl-backup-export">' + T('mem.export') + '</button>' +
+        '<button class="xl-store-btn xl-store-ghost" id="xl-backup-import">' + T('mem.import') + '</button>' +
         '<input type="file" accept="application/json,.json" id="xl-backup-file" style="display:none" />' +
         '</div>' +
-        '<div class="xl-store-hint">导出的 JSON 含全部对话、记忆、允许记录和设置，不含生图缓存。换浏览器或换设备时导入它就能恢复。</div>' +
+        '<div class="xl-store-hint">' + T('mem.backupHint') + '</div>' +
         '</div>';
 
       var bInfo = box.querySelector('#xl-backup-info');
       if (bInfo && NS.backup) {
         var sm = NS.backup.summary();
-        bInfo.textContent = '共 ' + sm.count + ' 项，约 ' + Math.max(1, Math.round(sm.bytes / 1024)) + ' KB 文本。';
+        bInfo.textContent = T('mem.items', { n: sm.count, kb: Math.max(1, Math.round(sm.bytes / 1024)) });
       }
 
       storageInfo().then(function (st) {
         var el = box.querySelector('#xl-store-info');
         if (!el) return;
         if (!st.support) {
-          el.textContent = '当前浏览器不支持查询存储空间。';
+          el.textContent = T('mem.notSupported');
           var b = box.querySelector('#xl-store-persist');
           if (b) b.style.display = 'none';
           return;
         }
-        el.textContent = '已用 ' + bytes(st.usage) + (st.quota ? ' / 可用 ' + bytes(st.quota) : '') +
-          '，' + (st.persisted ? '已开启持久存储。' : '未开启持久存储。');
+        el.textContent = T('mem.used', { used: bytes(st.usage), quota: st.quota ? ' / ' + bytes(st.quota) : '', persisted: st.persisted ? T('mem.enabled') : T('mem.disabled') });
         var btn = box.querySelector('#xl-store-persist');
         if (btn && st.persisted) {
           btn.disabled = true;
-          btn.textContent = '已开启';
+          btn.textContent = T('mem.on');
         }
       });
     }
@@ -221,9 +222,9 @@
       if (!f || !NS.backup) return;
       NS.backup.import(f).then(function (n) {
         render();
-        UI_tip('已导入 ' + n + ' 项，刷新页面后生效。');
+        UI_tip(T('mem.imported', { n: n }));
       }).catch(function (err) {
-        UI_tip((err && err.message) || '导入失败');
+        UI_tip((err && err.message) || T('mem.importFail'));
       });
     });
 
@@ -257,7 +258,7 @@
       if (e.target.closest && e.target.closest('#xl-backup-export')) {
         if (NS.backup) {
           NS.backup.export();
-          UI_tip('备份已开始下载。');
+          UI_tip(T('mem.backupStarted'));
         }
         return;
       }
@@ -271,11 +272,11 @@
       if (e.target.closest && e.target.closest('#xl-store-persist')) {
         var b = e.target.closest('#xl-store-persist');
         b.disabled = true;
-        b.textContent = '申请中…';
+        b.textContent = T('mem.applying');
         Memory.requestPersist().then(function (ok) {
           render();
           var el = box.querySelector('#xl-store-info');
-          if (el) UI_tip(ok ? '已获得持久存储。' : '浏览器没有授予持久存储，数据仍可能被自动清理。');
+          if (el) UI_tip(ok ? T('mem.persistYes') : T('mem.persistNo'));
         });
       }
     });

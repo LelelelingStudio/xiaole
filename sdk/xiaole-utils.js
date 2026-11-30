@@ -704,7 +704,7 @@
       if (U.convs.all().length) return false;
       var saved = U.store.get(oldKey, null);
       if (!saved || !Array.isArray(saved.messages) || !saved.messages.length) return false;
-      var conv = U.convs.create(title || '历史对话', true);
+      var conv = U.convs.create(title || ((NS.i18n && NS.i18n.t) ? NS.i18n.t('ui.history') : '历史对话'), true);
       saved.messages.forEach(function (m) {
         if (!m || !m.content || m.role === 'system') return;
         conv.messages.push({ role: m.role, content: m.content, type: 'text' });

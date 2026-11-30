@@ -42,12 +42,14 @@
 
   var MODULES = [
     'xiaole-config.js',
+    'xiaole-i18n.js',
     'xiaole-utils.js',
     'xiaole-chat.js',
     'xiaole-character.js',
     'xiaole-image.js',
     'xiaole-perceive.js',
     'xiaole-kb.js',
+    'xiaole-freeapi.js',
     'xiaole-tools.js',
     'xiaole-memory.js',
     'xiaole-backup.js',

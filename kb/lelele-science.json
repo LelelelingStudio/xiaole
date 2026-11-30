@@ -1,0 +1,23 @@
+{
+  "id": "lelele-science",
+  "name": "了了了科学 Lelele Science",
+  "site": "https://www.youtube.com/@LeleleScience",
+  "aliases": [
+    "了了了科学",
+    "lelele science",
+    "lelelescience",
+    "youtube",
+    "油管",
+    "科普频道",
+    "视频频道"
+  ],
+  "brief": "了了了岭工作室的科普频道（YouTube）",
+  "detail": "了了了科学（Lelele Science）是了了了岭工作室的科普频道。\n\n· 频道主页：https://www.youtube.com/@LeleleScience\n· 定位：用动画讲 AI、数学和科学里那些反直觉、容易被误解的问题；面向中文观众，力求把复杂概念讲清楚。\n· 现有视频：《AI 开始研究数学家的难题了？》 https://www.youtube.com/watch?v=WlydXS5E8w0\n· 回答用户“你们的视频/频道”时：先一句话说明频道定位，再列 1–2 个代表作，并在回复末尾单独输出 [[yt:WlydXS5E8w0]] 让界面内嵌视频卡。\n· 如果用户所在网络打不开 YouTube，就只给标题和链接，不要假装能播放。\n· 网站（leleleling.site 下的科普站）之后会上线，现在还没有正式地址，不要编造网址。",
+  "videos": [
+    {
+      "id": "WlydXS5E8w0",
+      "title": "AI 开始研究数学家的难题了？",
+      "url": "https://www.youtube.com/watch?v=WlydXS5E8w0"
+    }
+  ]
+}

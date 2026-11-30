@@ -9,19 +9,15 @@
   var C = NS.config;
   var U = NS.utils;
   var Chat = NS.chat;
+  var I18N = NS.i18n;
+  var T = function (k, v) { return I18N ? I18N.t(k, v) : k; };
 
   var Page = (NS.page = {});
 
   var app, listEl, inputEl, sendBtn, imgPanel, imgInput, imgBtn, imgCount;
   var convListEl, overlayEl, titleEl;
   var revealedTimer = null;
-  var drawingTips = [
-    '小了正在打草稿…',
-    '正在挑选颜色…',
-    '在画布上铺底色…',
-    '慢慢补细节…',
-    '快好了，再等一下下…'
-  ];
+  var drawingTips = T('page.drawing');
 
   /* ================= 界面 ================= */
 
@@ -37,44 +33,44 @@
       '<div class="xlp-overlay" id="xlp-overlay"></div>' +
       '<aside class="xlp-side" id="xlp-side">' +
       '<div class="xlp-side-head">' +
-      '<span class="xlp-side-brand">小了</span>' +
-      '<button class="xlp-side-new" id="xlp-new">+ 新建</button>' +
+      '<span class="xlp-side-brand">' + T('common.assistant') + '</span>' +
+      '<button class="xlp-side-new" id="xlp-new">' + T('page.newConv') + '</button>' +
       '</div>' +
       '<div class="xlp-conv-list" id="xlp-conv-list"></div>' +
-      '<div class="xlp-side-foot">🔒 对话与记忆只存在本地浏览器，不上传<br>换浏览器 / 清理站点数据 / 换设备会丢失</div>' +
+      '<div class="xlp-side-foot">' + T('page.sidebarFoot') + '</div>' +
       '</aside>' +
 
       '<div class="xlp-main">' +
       '<header class="xlp-header">' +
-      '<button class="xlp-menu" id="xlp-menu" title="对话列表">☰</button>' +
+      '<button class="xlp-menu" id="xlp-menu" title="' + T('common.menu') + '">☰</button>' +
       '<div class="xlp-brand">' +
-      '<div class="xlp-avatar">小</div>' +
+      '<div class="xlp-avatar">' + T('common.assistant').charAt(0) + '</div>' +
       '<div class="xlp-title-wrap">' +
-      '<h1 class="xlp-title" id="xlp-conv-title">小了</h1>' +
-      '<p class="xlp-sub">了了了岭工作室 · AI 助手</p>' +
+      '<h1 class="xlp-title" id="xlp-conv-title">' + T('common.assistant') + '</h1>' +
+      '<p class="xlp-sub">' + T('page.subtitle') + '</p>' +
       '</div>' +
       '</div>' +
       '<div class="xlp-actions">' +
-      '<button class="xlp-btn" id="xlp-export-top">导出图片</button>' +
-      '<button class="xlp-btn" id="xlp-mem-top">记忆</button>' +
-      '<button class="xlp-btn" id="xlp-new-top">开启新对话</button>' +
+      '<button class="xlp-btn" id="xlp-export-top">' + T('page.exportImage') + '</button>' +
+      '<button class="xlp-btn" id="xlp-mem-top">' + T('page.memory') + '</button>' +
+      '<button class="xlp-btn" id="xlp-new-top">' + T('common.newChat') + '</button>' +
       '</div>' +
       '</header>' +
       '<main class="xlp-body"><div class="xlp-messages" id="xlp-messages"></div></main>' +
       '<footer class="xlp-footer">' +
       '<div class="xlp-img-panel" id="xlp-img-panel">' +
-      '<textarea class="xlp-img-input" id="xlp-img-input" rows="2" placeholder="描述你想要的画面，例如：一只在窗台上的橘猫"></textarea>' +
+      '<textarea class="xlp-img-input" id="xlp-img-input" rows="2" placeholder="' + T('page.imgPlaceholder') + '"></textarea>' +
       '<div class="xlp-img-row">' +
       '<span class="xlp-img-count" id="xlp-img-count"></span>' +
-      '<button class="xlp-img-cancel" id="xlp-img-cancel">取消</button>' +
-      '<button class="xlp-img-gen" id="xlp-img-gen">生成图片</button>' +
+      '<button class="xlp-img-cancel" id="xlp-img-cancel">' + T('common.cancel') + '</button>' +
+      '<button class="xlp-img-gen" id="xlp-img-gen">' + T('page.imgToggle') + '</button>' +
       '</div>' +
       '</div>' +
       '<div class="xlp-suggest" id="xlp-suggest"></div>' +
       '<div class="xlp-attach" id="xlp-attach"></div>' +
       '<div class="xlp-input-row">' +
       '<input type="file" accept="image/*" id="xlp-attach-file" style="display:none" />' +
-      '<button class="xlp-icon" id="xlp-img-toggle" title="生成图片">画</button>' +
+      '<button class="xlp-icon" id="xlp-img-toggle" title="' + T('page.imgToggle') + '">' + T('page.imgGlyph') + '</button>' +
       '<textarea class="xlp-input" id="xlp-input" rows="1" placeholder="' + C.text.placeholder + '"></textarea>' +
       '<button class="xlp-send" id="xlp-send">' + C.text.send + '</button>' +
       '</div>' +
@@ -98,9 +94,11 @@
     var el = document.getElementById('xlp-suggest');
     var cfg = C.suggestions || {};
     if (!el) return;
-    if (!cfg.enabled || !(cfg.items || []).length) { el.style.display = 'none'; return; }
+    var items = (cfg.items || []).slice();
+    if (Page._ytOk && items.indexOf(T('yt.suggest')) < 0) items.unshift(T('yt.suggest'));
+    if (!cfg.enabled || !items.length) { el.style.display = 'none'; return; }
     var html = '<div class="xlp-suggest-title">' + (cfg.title || '') + '</div><div class="xlp-suggest-list">';
-    cfg.items.forEach(function (t) {
+    items.forEach(function (t) {
       html += '<button class="xlp-suggest-item" type="button" data-text="' +
         String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '">' + t + '</button>';
     });
@@ -122,7 +120,8 @@
     if (!el) return;
     var conv = U.convs.current && U.convs.current();
     var empty = !(conv && conv.messages && conv.messages.length);
-    var show = !!cfg.enabled && !!(cfg.items || []).length && (cfg.onlyEmptyConv === false || empty);
+    var count = (cfg.items || []).length + (Page._ytOk ? 1 : 0);
+    var show = !!cfg.enabled && count > 0 && (cfg.onlyEmptyConv === false || empty);
     el.classList.toggle('is-on', show);
     el.style.display = show ? 'block' : 'none';
   }
@@ -130,7 +129,7 @@
   function bind() {
     renderSuggest();
     if (titleEl) {
-      titleEl.title = '双击可重命名';
+      titleEl.title = T('page.titleHint');
       titleEl.style.cursor = 'text';
       titleEl.addEventListener('dblclick', function () {
         var conv = U.convs.current();
@@ -187,7 +186,7 @@
     var cur = U.convs.currentId();
 
     if (!convs.length) {
-      convListEl.innerHTML = '<div class="xlp-conv-empty">还没有对话，点「+ 新建」开始</div>';
+      convListEl.innerHTML = '<div class="xlp-conv-empty">' + T('page.sidebarEmpty') + '</div>';
       return;
     }
 
@@ -198,10 +197,10 @@
         return (
           '<div class="xlp-conv' + active + '" data-id="' + c.id + '">' +
           '<div class="xlp-conv-main">' +
-          '<span class="xlp-conv-title">' + U.escape(c.title || '新对话') + '</span>' +
-          '<span class="xlp-conv-meta">' + U.timeText(c.updatedAt) + ' · ' + count + ' 条</span>' +
+          '<span class="xlp-conv-title">' + U.escape(c.title || T('page.convNew')) + '</span>' +
+          '<span class="xlp-conv-meta">' + U.timeText(c.updatedAt) + ' · ' + count + ' ' + T('page.convCount') + '</span>' +
           '</div>' +
-          '<button class="xlp-conv-del" data-del="' + c.id + '" title="删除">✕</button>' +
+          '<button class="xlp-conv-del" data-del="' + c.id + '" title="' + T('common.delete') + '">✕</button>' +
           '</div>'
         );
       })
@@ -230,7 +229,7 @@
         if (!id) return;
         var conv = U.convs.get(id);
         var hasMsg = conv && conv.messages && conv.messages.length;
-        if (hasMsg && !window.confirm('删除「' + (conv.title || '新对话') + '」？本地记录不可恢复。')) return;
+        if (hasMsg && !window.confirm(T('page.deleteConfirm', { title: conv.title || T('page.convNew') }))) return;
         var next = U.convs.remove(id);
         if (next) openConv(next);
         else startNewConv();
@@ -239,7 +238,7 @@
   }
 
   function syncTitle(conv) {
-    if (titleEl) titleEl.textContent = conv && conv.title && conv.title !== '新对话' ? conv.title : '小了';
+    if (titleEl) titleEl.textContent = conv && conv.title && conv.title !== '新对话' ? conv.title : T('common.assistant');
   }
 
   /* ================= 对话改名（AI 总结 + 双击手改） ================= */
@@ -305,7 +304,7 @@
         onStop: function (partial) {
           var text = U.extractDraw(partial).text;
           if (text) {
-            U.convs.append({ role: 'assistant', content: text + '\n\n（已中断）', type: 'text' }, prevId);
+            U.convs.append({ role: 'assistant', content: text + '\n\n' + T('common.interrupted'), type: 'text' }, prevId);
           }
         }
       });
@@ -322,7 +321,7 @@
 
   function startNewConv() {
     setImgPanel(false);
-    var conv = U.convs.create('新对话');
+    var conv = U.convs.create(T('page.convNew'));
     app.classList.remove('side-open');
     syncTitle(conv);
     clearMessages();
@@ -341,6 +340,8 @@
       .replace(/\[\[point[:：]?[^\]]*\]\]/gi, '')
       .replace(/\[\[point[:：]?[^\]]*$/i, '')
       .replace(/\[\[kb[:：]?[^\]]*\]\]/gi, '')
+      .replace(/\[\[yt[:：]?[^\]]*\]\]/gi, '')
+      .replace(/\[\[yt[:：]?[^\]]*$/i, '')
       .replace(/\[\[mem[:：]?[^\]]*$/i, '')
       .replace(/\[\[mem[:：][^\]]*\]\]/gi, '')
       .replace(/\[\[call[:：]?[^\]]*$/i, '')
@@ -397,12 +398,12 @@
     opts = opts || {};
     var wrap = U.el('div', 'xlp-msg xlp-msg-' + role);
     wrap.innerHTML =
-      '<div class="xlp-msg-avatar">' + (role === 'user' ? '你' : '小') + '</div>' +
+      '<div class="xlp-msg-avatar">' + (role === 'user' ? T('common.you') : T('common.assistant').charAt(0)) + '</div>' +
       '<div class="xlp-msg-body"><div class="xlp-msg-text"></div></div>';
     var content = wrap.querySelector('.xlp-msg-text');
     // 思考过程：后端给了 reasoning 才出现，没有就一直是隐藏的
     var think = U.el('details', 'xlp-think');
-    think.innerHTML = '<summary>思考中…</summary><div class="xlp-think-body"></div>';
+    think.innerHTML = '<summary>' + T('common.think') + '</summary><div class="xlp-think-body"></div>';
     think.style.display = 'none';
     content.parentNode.insertBefore(think, content);
     var thinkBody = think.querySelector('.xlp-think-body');
@@ -420,7 +421,7 @@
     function sealThink() {
       if (!thinkText) return;
       think.open = false;
-      think.querySelector('summary').textContent = '思考过程';
+      think.querySelector('summary').textContent = T('common.thinkDone');
     }
 
     listEl.appendChild(wrap);
@@ -484,7 +485,7 @@
     var wrap = U.el('div', 'xlp-msg xlp-msg-assistant xlp-loading');
     if (kind === 'draw') {
       wrap.innerHTML =
-        '<div class="xlp-msg-avatar">小</div>' +
+        '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
         '<div class="xlp-msg-body">' +
         '<div class="xlp-drawing">' +
         '<div class="xlp-sketch"><span></span><span></span><span></span><span></span><span></span></div>' +
@@ -501,7 +502,7 @@
       wrap._tipTimer = t;
     } else {
       wrap.innerHTML =
-        '<div class="xlp-msg-avatar">小</div>' +
+        '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
         '<div class="xlp-msg-body"><span class="xlp-spinner"></span></div>';
     }
     listEl.appendChild(wrap);
@@ -517,18 +518,18 @@
   function renderImageCard(res, imgId, prompt) {
     var wrap = U.el('div', 'xlp-msg xlp-msg-assistant');
     wrap.innerHTML =
-      '<div class="xlp-msg-avatar">小</div>' +
+      '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
       '<div class="xlp-msg-body xlp-msg-image">' +
       '<span class="xlp-img-wrap"></span>' +
       '<span class="xlp-img-cap"></span>' +
-      '<div class="xlp-img-bar"><a class="xlp-download" download="xiaole.png">保存图片</a>' +
-      '<button class="xlp-img-retry" type="button">重新生成</button></div>' +
+      '<div class="xlp-img-bar"><a class="xlp-download" download="xiaole.png">' + T('common.saveImage') + '</a>' +
+      '<button class="xlp-img-retry" type="button">' + T('page.regen') + '</button></div>' +
       '</div>';
 
     var box = wrap.querySelector('.xlp-img-wrap');
     var linkEl = wrap.querySelector('.xlp-download');
     var capEl = wrap.querySelector('.xlp-img-cap');
-    if (capEl && prompt) capEl.textContent = '画面描述：' + prompt;
+    if (capEl && prompt) capEl.textContent = T('page.imgCaption', { prompt: prompt });
     var retryEl = wrap.querySelector('.xlp-img-retry');
     if (retryEl) {
       if (!prompt) retryEl.style.display = 'none';
@@ -539,16 +540,16 @@
         cooling = true;
         retryEl.disabled = true;
         var left = Math.round((C.image.retryCooldown || 8000) / 1000);
-        retryEl.textContent = left + 's 后可重试';
+        retryEl.textContent = T('page.imgRetryIn', { n: left });
         var timer = setInterval(function () {
           left--;
           if (left <= 0) {
             clearInterval(timer);
             cooling = false;
             retryEl.disabled = false;
-            retryEl.textContent = '重新生成';
+            retryEl.textContent = T('page.regen');
           } else {
-            retryEl.textContent = left + 's 后可重试';
+            retryEl.textContent = T('page.imgRetryIn', { n: left });
           }
         }, 1000);
         generateOnDemand(prompt, false);
@@ -558,7 +559,7 @@
     function paint(r) {
       var overlay = r.mode === 'overlay';
       box.innerHTML =
-        '<img src="' + (r.display || r.url) + '" alt="生成图片" data-orig="' + U.escape(r.url || '') + '" />' +
+        '<img src="' + (r.display || r.url) + '" alt="' + T('page.imgToggle') + '" data-orig="' + U.escape(r.url || '') + '" />' +
         (overlay ? '<span class="xlp-img-wm">' + C.image.watermark.text + '</span>' : '');
       linkEl.href = r.save || r.url;
       linkEl.setAttribute('download', 'xiaole-' + (r.id || 'img') + '.png');
@@ -591,6 +592,65 @@
     listEl.appendChild(wrap);
     scrollBottom();
     return wrap;
+  }
+
+  /* ================= 本地数据卡 / 视频卡 ================= */
+
+  function renderDataCard(info, convId) {
+    if (!info || !info.ok) return;
+    if (convId && U.convs.currentId() !== convId) return;
+    var wrap = U.el('div', 'xlp-msg xlp-msg-assistant xlp-data-msg');
+    var rows = (info.rows || []).map(function (r) {
+      return '<div class="xlp-data-row"><span class="xlp-data-k">' + U.escape(r.k) + '</span>' +
+        '<span class="xlp-data-v">' + U.escape(r.v) + '</span></div>';
+    }).join('');
+    wrap.innerHTML =
+      '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
+      '<div class="xlp-msg-body"><div class="xlp-data">' +
+      '<div class="xlp-data-head"><span class="xlp-data-title">' + U.escape(info.title || T('free.title')) + '</span>' +
+      (info.site ? '<a class="xlp-data-src" target="_blank" rel="noopener" href="' + U.escape(info.site) + '">' +
+        U.escape(info.siteName || T('free.cardOpen')) + ' ↗</a>' : '') +
+      '</div>' + rows + '</div></div>';
+    listEl.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function renderYtCard(id) {
+    if (!id) return;
+    var meta = (NS.freeapi && NS.freeapi._ytMeta) || {};
+    var wrap = U.el('div', 'xlp-msg xlp-msg-assistant xlp-yt-msg');
+    wrap.innerHTML =
+      '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
+      '<div class="xlp-msg-body"><div class="xlp-yt">' +
+      '<button class="xlp-yt-poster" type="button" style="background-image:url(https://i.ytimg.com/vi/' + U.escape(id) + '/hqdefault.jpg)">' +
+      '<span class="xlp-yt-play">▶</span></button>' +
+      '<div class="xlp-yt-meta"><b>' + U.escape(meta.title || 'AI 开始研究数学家的难题了？') + '</b>' +
+      '<span>' + U.escape(meta.author || '了了了科学') + '</span></div>' +
+      '<div class="xlp-yt-bar"><a href="https://www.youtube.com/watch?v=' + U.escape(id) + '" target="_blank" rel="noopener">' +
+      T('yt.watch') + ' ↗</a></div></div></div>';
+    listEl.appendChild(wrap);
+    var poster = wrap.querySelector('.xlp-yt-poster');
+    if (poster) poster.addEventListener('click', function () {
+      var iframe = document.createElement('iframe');
+      iframe.className = 'xlp-yt-frame';
+      iframe.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(id) + '?autoplay=1&rel=0';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      iframe.allowFullscreen = true;
+      iframe.setAttribute('frameborder', '0');
+      poster.parentNode.insertBefore(iframe, poster.nextSibling);
+      poster.style.display = 'none';
+      scrollBottom();
+      setTimeout(function () {
+        tip(T('yt.blocked'));
+      }, 6000);
+    });
+    scrollBottom();
+  }
+
+  function takeYt(text) {
+    var ids = [];
+    var out = String(text || '').replace(/\[\[yt[:：]([A-Za-z0-9_-]{6,20})\]\]/gi, function (m, id) { ids.push(id); return ''; });
+    return { text: out, ids: ids };
   }
 
   /* ================= 提示 ================= */
@@ -631,11 +691,11 @@
   }
 
   function addImage(file) {
-    if (pendingImgs.length >= 2) { tip('一次最多两张图'); return; }
+    if (pendingImgs.length >= 2) { tip(T('page.maxImages')); return; }
     U.imageToDataUrl(file, 1024).then(function (url) {
       pendingImgs.push(url);
       renderAttach();
-    }).catch(function () { tip('这张图读不出来'); });
+    }).catch(function () { tip(T('page.badImage')); });
   }
 
   function bindAttach() {
@@ -671,7 +731,7 @@
     var text = (inputEl.value || '').trim();
     if (!text && !pendingImgs.length) return;
     var imgs = pendingImgs.slice(0, 2);
-    if (!text) text = '看看这张图';
+    if (!text) text = T('page.lookAtImage');
 
     // 快捷指令：/总结 /翻译 /画图 /帮助
     if (NS.commands && text.charAt(0) === '/') {
@@ -714,9 +774,20 @@
     var pctx = NS.perceive ? NS.perceive.context(text) : '';
     if (pctx) ctxParts.push(pctx);
 
+    // 免注册公开数据：只在命中时才发请求，失败也不影响回答
+    var freeIntent = NS.freeapi ? NS.freeapi.detect(text) : null;
+    var freeP = freeIntent
+      ? freeIntent.run().catch(function () { return null; })
+      : Promise.resolve(null);
+
     // 知识库补充上下文是异步的（要按需取档案），取完再发
     var go = function (kbCtx) {
     if (kbCtx) ctxParts.push(kbCtx);
+    freeP.then(function (f) {
+      if (f && f.ok) {
+        ctxParts.push(f.context);
+        if (U.convs.currentId() === sendConvId) renderDataCard(f, sendConvId);
+      }
     Chat.send(text, {
       context: ctxParts.join('\n\n'),
       images: imgs,
@@ -758,10 +829,13 @@
         draw.text = calls.text;
         var mem = NS.memory ? NS.memory.parse(draw.text) : { text: draw.text, saved: [] };
         draw.text = mem.text;
+        // 视频标记：[[yt:视频ID]] → 换成内嵌视频卡（不进历史正文）
+        var yt = takeYt(draw.text);
+        draw.text = yt.text;
         draw.text = U.scrub(draw.text);
         if (mem.saved.length) {
           if (Chat.rebuildSystem) Chat.rebuildSystem();
-          tip('已记住：' + mem.saved.join('；'));
+          tip(T('ui.remembered', { v: mem.saved.join('；') }));
           U.emit('memory', { saved: mem.saved });
         }
         if (NS.perceive && U.convs.currentId() === sendConvId) NS.perceive.draw(point.ids);
@@ -770,6 +844,10 @@
         hideTip();
         refreshConvList();
         autoTitle(sendConvId, text, draw.text);
+
+        if (yt.ids.length && U.convs.currentId() === sendConvId) {
+          yt.ids.slice(0, 2).forEach(function (id) { renderYtCard(id); });
+        }
 
         // 模型自己发起的生图：扣额度、直接出图（仍记在发起的会话里）
         if (draw.prompts.length) {
@@ -794,10 +872,10 @@
 
         if (NS.exportImage && assistant) {
           var act2 = U.el('div', 'xl-msg-act');
-          var exBtn2 = U.el('button', 'xl-msg-export', '导出这张图');
+          var exBtn2 = U.el('button', 'xl-msg-export', T('ui.exportThis'));
           exBtn2.type = 'button';
           exBtn2.addEventListener('click', function () {
-            if (!NS.exportImage.pair(text, draw.text)) tip('导出失败');
+            if (!NS.exportImage.pair(text, draw.text)) tip(T('ui.exportFailed'));
           });
           act2.appendChild(exBtn2);
           assistant.node.querySelector('.xlp-msg-body').appendChild(act2);
@@ -827,6 +905,7 @@
         errMsg.node.querySelector('.xlp-msg-body').appendChild(bar);
       }
     });
+    });
     };
     if (NS.kb) NS.kb.context(text).then(go, function () { go(''); });
     else go('');
@@ -845,7 +924,7 @@
   function syncImgCount() {
     if (!NS.image) return;
     var n = NS.image.remaining();
-    imgCount.textContent = n > 0 ? '今日剩余 ' + n + ' 次' : '今日次数已用完';
+    imgCount.textContent = n > 0 ? T('page.imgRemaining', { n: n }) : T('page.imgNone');
     imgBtn.disabled = n <= 0;
   }
 
@@ -855,8 +934,8 @@
       UI_tipNoQuota();
       return;
     }
-    if (!fromModel) addMessage('user', '画一张图：' + prompt, { instant: true });
-    if (!fromModel) U.convs.append({ role: 'user', content: '画一张图：' + prompt, type: 'text' });
+    if (!fromModel) addMessage('user', T('page.drawOne', { prompt: prompt }), { instant: true });
+    if (!fromModel) U.convs.append({ role: 'user', content: T('page.drawOne', { prompt: prompt }), type: 'text' });
     refreshConvList();
 
     // 记住是在哪个会话发起的，回来时别把图塞进别人家的对话
@@ -878,10 +957,10 @@
           imgId: res.id,
           url: res.url,
           prompt: prompt,
-          content: '（生成了图片：' + prompt + '）'
+          content: (I18N && I18N.en ? '(generated image: ' : '（生成了图片：') + prompt + (I18N && I18N.en ? ')' : '）')
         }, convId);
         imgBtn.disabled = false;
-        imgBtn.textContent = '生成图片';
+        imgBtn.textContent = T('page.imgToggle');
         syncImgCount();
         refreshConvList();
       })
@@ -889,7 +968,7 @@
         removeNode(loading);
         if (stillHere()) addMessage('assistant', (err && err.message) || C.text.errorMsg, { instant: true });
         imgBtn.disabled = false;
-        imgBtn.textContent = '生成图片';
+        imgBtn.textContent = T('page.imgToggle');
         syncImgCount();
       });
   }
@@ -902,7 +981,7 @@
     if (!NS.image) return;
     var prompt = String(promptArg || (imgInput.value || '')).trim();
     if (!prompt) {
-      tip('先写一句画面描述吧');
+      tip(T('page.needPrompt'));
       return;
     }
     if (!NS.image.canGenerate()) {
@@ -913,7 +992,7 @@
 
     imgInput.value = '';
     imgBtn.disabled = true;
-    imgBtn.textContent = '生成中…';
+    imgBtn.textContent = T('common.generating');
     setImgPanel(false);
     generateOnDemand(prompt, false);
   }
@@ -928,10 +1007,10 @@
     lightbox.innerHTML =
       '<div class="xlp-lightbox-mask"></div>' +
       '<div class="xlp-lightbox-body">' +
-      '<img alt="查看图片" />' +
+      '<img alt="' + T('page.imgToggle') + '" />' +
       '<div class="xlp-lightbox-bar">' +
-      '<a class="xlp-lightbox-dl" download="xiaole.png">保存图片</a>' +
-      '<button class="xlp-lightbox-close">关闭</button>' +
+      '<a class="xlp-lightbox-dl" download="xiaole.png">' + T('common.saveImage') + '</a>' +
+      '<button class="xlp-lightbox-close">' + T('common.close') + '</button>' +
       '</div>' +
       '</div>';
     document.body.appendChild(lightbox);
@@ -967,7 +1046,7 @@
       var fileLink = e.target.closest ? e.target.closest('a.xl-file') : null;
       if (fileLink) {
         e.preventDefault();
-        U.downloadUrl(fileLink.getAttribute('href'), fileLink.textContent.replace('下载', '').trim());
+        U.downloadUrl(fileLink.getAttribute('href'), fileLink.textContent.replace(T('common.download'), '').trim());
         return;
       }
 
@@ -979,8 +1058,8 @@
         var langEl = cb && cb.querySelector('.xl-code-lang');
         if (codeEl2) {
           U.downloadText(codeEl2.textContent, U.codeFilename(langEl ? langEl.textContent : ''));
-          saveCode.textContent = '已保存';
-          setTimeout(function () { saveCode.textContent = '下载'; }, 1200);
+          saveCode.textContent = T('common.saved');
+          setTimeout(function () { saveCode.textContent = T('common.download'); }, 1200);
         }
         return;
       }
@@ -992,8 +1071,8 @@
         var csv = U.tableToCsv(tb && tb.querySelector('table'));
         if (csv) {
           U.downloadText(csv, 'xiaole-table-' + new Date().toISOString().slice(0, 10) + '.csv', 'text/csv');
-          saveTable.textContent = '已保存 CSV';
-          setTimeout(function () { saveTable.textContent = '表格存为 CSV'; }, 1200);
+          saveTable.textContent = T('common.saved') + ' CSV';
+          setTimeout(function () { saveTable.textContent = T('page.tableSave'); }, 1200);
         }
         return;
       }
@@ -1007,10 +1086,10 @@
           var txt = codeEl.textContent || '';
           try {
             navigator.clipboard.writeText(txt);
-            copyBtn.textContent = '已复制';
-            setTimeout(function () { copyBtn.textContent = '复制'; }, 1200);
+            copyBtn.textContent = T('common.copied');
+            setTimeout(function () { copyBtn.textContent = T('common.copy'); }, 1200);
           } catch (err) {
-            copyBtn.textContent = '复制失败';
+            copyBtn.textContent = T('common.copyFail');
           }
         }
       }
@@ -1037,7 +1116,7 @@
     }
     if (!messages || !messages.length) return;
 
-    var conv = U.convs.create('从悬浮框继续', true);
+    var conv = U.convs.create(I18N && I18N.en ? 'Continued from widget' : '从悬浮框继续', true);
     messages.forEach(function (msg) {
       if (!msg || !msg.content) return;
       U.convs.append({
@@ -1046,7 +1125,7 @@
         type: 'text'
       });
     });
-    conv.title = '从悬浮框继续';
+    conv.title = I18N && I18N.en ? 'Continued from widget' : '从悬浮框继续';
 
     // 清掉 hash，避免刷新重复导入
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
@@ -1092,7 +1171,7 @@
   Page.prefill = function (text) {
     var t = String(text || '').trim();
     if (!t || !inputEl) return;
-    inputEl.value = '关于这段内容：\n' + t;
+    inputEl.value = T('quick.prefill') + t;
     inputEl.style.height = 'auto';
     inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
     setTimeout(function () { inputEl.focus(); }, 60);
@@ -1113,19 +1192,30 @@
     bindAttach();
 
     // 旧版单会话记录迁移进多对话，避免升级后历史"消失"
-    U.convs.migrate('chat-history-' + (C.state.preset || 'default'), '历史对话');
+    U.convs.migrate('chat-history-' + (C.state.preset || 'default'), T('ui.history'));
     U.imgStore.gc();
 
     // 从悬浮框带过来的上下文：xiaole.leleleling.site/index.html#h=<base64>
     importFromHash();
 
     var conv = U.convs.current();
-    if (!conv) conv = U.convs.create('新对话', true);
+    if (!conv) conv = U.convs.create(T('page.convNew'), true);
     syncTitle(conv);
     renderConv(conv);
     refreshConvList();
     syncImgCount();
     scrollBottom();
+
+    // 探测能否访问 YouTube：能访问才把“看视频”的推荐问放出来
+    if (NS.freeapi) {
+      NS.freeapi.probeYouTube().then(function (y) {
+        Page._ytOk = !!(y && y.ok);
+        if (Page._ytOk) {
+          if (NS.freeapi._ytMeta == null && y) NS.freeapi._ytMeta = y;
+          renderSuggest();
+        }
+      });
+    }
 
     // 首次使用提示一次：数据只在本地
     try {

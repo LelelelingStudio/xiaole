@@ -9,6 +9,8 @@
   var C = NS.config;
   var U = NS.utils;
   var Chat = NS.chat;
+  var I18N = NS.i18n;
+  var T = function (k, v) { return I18N ? I18N.t(k, v) : k; };
 
   var UI = (NS.ui = {});
 
@@ -46,7 +48,7 @@
     bindGlobal();
     bindListClick();
     bindAttach();
-    U.convs.migrate('chat-history-' + (C.state.preset || 'default'), '历史对话');
+    U.convs.migrate('chat-history-' + (C.state.preset || 'default'), T('ui.history'));
     U.imgStore.gc();
     UI.restoreConv();
     syncImageCount();
@@ -65,9 +67,9 @@
     header.innerHTML =
       '<div class="xl-cloud-title"><span class="xl-dot-live"></span>' + C.name + '</div>' +
       '<div class="xl-cloud-actions">' +
-      '<button class="xl-icon-btn" id="xl-history-btn" title="历史对话">☰</button>' +
+      '<button class="xl-icon-btn" id="xl-history-btn" title="' + T('ui.history') + '">☰</button>' +
       '<button class="xl-icon-btn" id="xl-new-chat" title="' + C.text.newChat + '">＋</button>' +
-      '<button class="xl-icon-btn" id="xl-close" title="收起">×</button>' +
+      '<button class="xl-icon-btn" id="xl-close" title="' + T('ui.collapse') + '">×</button>' +
       '</div>';
 
     listEl = U.el('div', 'xl-cloud-messages');
@@ -76,7 +78,7 @@
     var footer = U.el('div', 'xl-cloud-footer');
     footer.innerHTML =
       '<input type="file" accept="image/*" id="xl-attach-file" style="display:none" />' +
-      '<button class="xl-icon-btn xl-image-toggle" id="xl-image-toggle" title="生成图片">画</button>' +
+      '<button class="xl-icon-btn xl-image-toggle" id="xl-image-toggle" title="' + T('page.imgToggle') + '">' + T('page.imgGlyph') + '</button>' +
       '<input class="xl-input" id="xl-input" type="text" autocomplete="off" placeholder="' +
       C.text.placeholder + '" />' +
       '<button class="xl-send" id="xl-send">' + C.text.send + '</button>';
@@ -85,12 +87,12 @@
     imagePanel = U.el('div', 'xl-image-panel');
     imagePanel.id = 'xl-image-panel';
     imagePanel.innerHTML =
-      '<div class="xl-image-head"><span>画一张图</span>' +
+      '<div class="xl-image-head"><span>' + T('ui.imageTitle') + '</span>' +
       '<span class="xl-image-count" id="xl-image-count"></span></div>' +
-      '<textarea class="xl-image-input" id="xl-image-prompt" rows="2" placeholder="描述你想要的画面，例如：一只在窗台上的橘猫"></textarea>' +
+      '<textarea class="xl-image-input" id="xl-image-prompt" rows="2" placeholder="' + T('ui.imagePlaceholder') + '"></textarea>' +
       '<div class="xl-image-actions">' +
-      '<button class="xl-image-cancel" id="xl-image-cancel">取消</button>' +
-      '<button class="xl-image-gen" id="xl-image-gen">生成</button>' +
+      '<button class="xl-image-cancel" id="xl-image-cancel">' + T('common.cancel') + '</button>' +
+      '<button class="xl-image-gen" id="xl-image-gen">' + T('common.generate') + '</button>' +
       '</div>';
 
     tipEl = U.el('div', 'xl-tip');
@@ -183,9 +185,9 @@
       '<div class="xl-menu-item" data-action="gender">' + C.text.menuGender + '</div>' +
       '<div class="xl-menu-item" data-action="new-chat">' + C.text.menuNewChat + '</div>' +
       '<div class="xl-menu-item" data-action="history">' + C.text.menuHistory + '</div>' +
-      '<div class="xl-menu-item" data-action="memory">记忆与备份<span class="xl-menu-state" id="xl-mem-count"></span></div>' +
-      '<div class="xl-menu-item" data-action="backup">导出备份<span class="xl-menu-state" id="xl-backup-state"></span></div>' +
-      '<div class="xl-menu-item" data-action="export-image">导出对话图片</div>' +
+      '<div class="xl-menu-item" data-action="memory">' + T('ui.menuMemory') + '<span class="xl-menu-state" id="xl-mem-count"></span></div>' +
+      '<div class="xl-menu-item" data-action="backup">' + T('ui.menuBackup') + '<span class="xl-menu-state" id="xl-backup-state"></span></div>' +
+      '<div class="xl-menu-item" data-action="export-image">' + T('ui.menuExportImage') + '</div>' +
       '<div class="xl-menu-item" data-action="sound">' + C.text.menuSound +
       '<span class="xl-menu-state" id="xl-sound-state"></span></div>' +
       '<div class="xl-menu-item" data-action="hide">' + C.text.menuHide + '</div>';
@@ -202,10 +204,10 @@
       if (mi && mi.getAttribute('data-action') === 'export-image') {
         UI.closeMenu();
         if (NS.exportImage) {
-          if (NS.exportImage.current()) UI.showTip('正在生成图片…');
-          else UI.showTip('这个对话还没有内容');
+          if (NS.exportImage.current()) UI.showTip(T('extras.fileExporting'));
+          else UI.showTip(T('extras.fileNotReady'));
         } else {
-          UI.showTip('导出模块没加载');
+          UI.showTip(T('extras.fileNoModule'));
         }
         return;
       }
@@ -213,9 +215,9 @@
         UI.closeMenu();
         if (NS.backup) {
           NS.backup.export();
-          UI.showTip('备份已开始下载');
+          UI.showTip(T('extras.backupStarted'));
         } else {
-          UI.showTip('备份模块没加载');
+          UI.showTip(T('extras.backupNoModule'));
         }
         return;
       }
@@ -246,7 +248,7 @@
 
   UI.syncSoundState = function () {
     var el = document.getElementById('xl-sound-state');
-    if (el) el.textContent = U.sound.enabled() ? '开' : '关';
+    if (el) el.textContent = U.sound.enabled() ? T('ui.soundOn') : T('ui.soundOff');
   };
 
   UI.openMenu = function (x, y) {
@@ -603,13 +605,13 @@
   function addMessage(role, text, opts) {
     opts = opts || {};
     var wrap = U.el('div', 'xl-msg xl-msg-' + role);
-    var avatar = U.el('div', 'xl-avatar', role === 'user' ? '你' : '<span>小</span>');
+    var avatar = U.el('div', 'xl-avatar', role === 'user' ? T('common.you') : '<span>' + T('common.assistant').charAt(0) + '</span>');
     var body = U.el('div', 'xl-msg-body');
     var content = U.el('div', 'xl-msg-text');
 
     // 思考过程：后端给了 reasoning 才出现
     var think = U.el('details', 'xl-think');
-    think.innerHTML = '<summary>思考中…</summary><div class="xl-think-body"></div>';
+    think.innerHTML = '<summary>' + T('common.think') + '</summary><div class="xl-think-body"></div>';
     think.style.display = 'none';
     var thinkBody = think.querySelector('.xl-think-body');
     var thinkText = '';
@@ -624,7 +626,7 @@
     function sealThink() {
       if (!thinkText) return;
       think.open = false;
-      think.querySelector('summary').textContent = '思考过程';
+      think.querySelector('summary').textContent = T('common.thinkDone');
     }
 
     if (opts.instant) {
@@ -691,7 +693,7 @@
   function showLoading() {
     var wrap = U.el('div', 'xl-msg xl-msg-assistant xl-loading');
     wrap.innerHTML =
-      '<div class="xl-avatar"><span>小</span></div>' +
+      '<div class="xl-avatar"><span>' + T('common.assistant').charAt(0) + '</span></div>' +
       '<div class="xl-msg-body"><div class="xl-msg-text">' +
       '<span class="xl-spinner"><i></i></span>' +
       '</div></div>';
@@ -747,7 +749,7 @@
   function syncImageCount() {
     if (!imageCountEl || !NS.image) return;
     var n = NS.image.remaining();
-    imageCountEl.textContent = n > 0 ? '今日剩余 ' + n + ' 次' : '今日次数已用完';
+    imageCountEl.textContent = n > 0 ? T('page.imgRemaining', { n: n }) : T('page.imgNone');
     if (imageGenBtn) imageGenBtn.disabled = n <= 0;
   }
 
@@ -773,10 +775,10 @@
       lb = U.el('div', 'xlp-lightbox');
       lb.innerHTML =
         '<div class="xlp-lightbox-mask"></div>' +
-        '<div class="xlp-lightbox-body"><img alt="查看图片" />' +
+        '<div class="xlp-lightbox-body"><img alt="' + T('page.imgToggle') + '" />' +
         '<div class="xlp-lightbox-bar">' +
-        '<a class="xlp-lightbox-dl" download="xiaole.png">保存图片</a>' +
-        '<button class="xlp-lightbox-close">关闭</button></div></div>';
+        '<a class="xlp-lightbox-dl" download="xiaole.png">' + T('common.saveImage') + '</a>' +
+        '<button class="xlp-lightbox-close">' + T('common.close') + '</button></div></div>';
       document.body.appendChild(lb);
       lb.querySelector('.xlp-lightbox-mask').addEventListener('click', function () {
         lb.classList.remove('on');
@@ -802,7 +804,7 @@
       var fileLink = e.target.closest ? e.target.closest('a.xl-file') : null;
       if (fileLink) {
         e.preventDefault();
-        U.downloadUrl(fileLink.getAttribute('href'), fileLink.textContent.replace('下载', '').trim());
+        U.downloadUrl(fileLink.getAttribute('href'), fileLink.textContent.replace(T('common.download'), '').trim());
         return;
       }
 
@@ -813,8 +815,8 @@
         if (codeEl) {
           try {
             navigator.clipboard.writeText(codeEl.textContent || '');
-            copyBtn.textContent = '已复制';
-            setTimeout(function () { copyBtn.textContent = '复制'; }, 1200);
+            copyBtn.textContent = T('common.copied');
+            setTimeout(function () { copyBtn.textContent = T('common.copy'); }, 1200);
           } catch (err) {}
         }
       }
@@ -827,15 +829,15 @@
     var overlay = res.mode === 'overlay';
     var wrap = U.el('div', 'xl-msg xl-msg-assistant');
     wrap.innerHTML =
-      '<div class="xl-avatar"><span>小</span></div>' +
+      '<div class="xl-avatar"><span>' + T('common.assistant').charAt(0) + '</span></div>' +
       '<div class="xl-msg-body xl-msg-image">' +
       '<span class="xl-img-wrap">' +
-      '<img src="' + display + '" alt="生成图片" />' +
+      '<img src="' + display + '" alt="' + T('page.imgToggle') + '" />' +
       (overlay ? '<span class="xl-img-wm">' + C.image.watermark.text + '</span>' : '') +
       '</span>' +
-      (prompt ? '<span class="xl-img-cap">画面描述：' + U.escape(prompt) + '</span>' : '') +
-      '<button class="xl-img-retry" type="button">重新生成</button>' +
-      '<a class="xl-img-download" href="' + save + '" download="xiaole.png">保存图片</a>' +
+      (prompt ? '<span class="xl-img-cap">' + T('page.imgCaption', { prompt: U.escape(prompt) }) + '</span>' : '') +
+      '<button class="xl-img-retry" type="button">' + T('page.regen') + '</button>' +
+      '<a class="xl-img-download" href="' + save + '" download="xiaole.png">' + T('common.saveImage') + '</a>' +
       '</div>';
     var retryEl = wrap.querySelector('.xl-img-retry');
     if (retryEl) {
@@ -864,7 +866,7 @@
     opts = opts || {};
     var prompt = String(promptArg || (imagePromptEl.value || '')).trim();
     if (!prompt) {
-      UI.showTip('先写一句画面描述吧');
+      UI.showTip(T('ui.scratch'));
       return;
     }
     if (!NS.image.canGenerate()) {
@@ -874,8 +876,8 @@
     }
 
     imageGenBtn.disabled = true;
-    imageGenBtn.textContent = '生成中…';
-    if (!opts.quiet) addMessage('user', '画一张图：' + prompt, { instant: true });
+    imageGenBtn.textContent = T('common.generating');
+    if (!opts.quiet) addMessage('user', T('page.drawOne', { prompt: prompt }), { instant: true });
 
     // 记住发起的会话，生成回来时别串到别的对话
     var convId = U.convs.currentId();
@@ -893,10 +895,10 @@
           imgId: res.id,
           url: res.url,
           prompt: prompt,
-          content: '（生成了图片：' + prompt + '）'
+          content: (I18N && I18N.en ? '(generated image: ' : '（生成了图片：') + prompt + (I18N && I18N.en ? ')' : '）')
         }, convId);
         imageGenBtn.disabled = false;
-        imageGenBtn.textContent = '生成';
+        imageGenBtn.textContent = T('common.generate');
         imagePromptEl.value = '';
         syncImageCount();
         UI.hideTip();
@@ -905,7 +907,7 @@
         if (loading && loading.parentNode) loading.parentNode.removeChild(loading);
         if (stillHere()) addMessage('assistant', (err && err.message) || C.text.errorMsg, { instant: true });
         imageGenBtn.disabled = false;
-        imageGenBtn.textContent = '生成';
+        imageGenBtn.textContent = T('common.generate');
         syncImageCount();
       });
   }
@@ -922,11 +924,11 @@
   }
 
   function addImage(file) {
-    if (pendingImgs.length >= 2) { UI.showTip('一次最多两张图'); return; }
+    if (pendingImgs.length >= 2) { UI.showTip(T('page.maxImages')); return; }
     U.imageToDataUrl(file, 1024).then(function (url) {
       pendingImgs.push(url);
       renderAttach();
-    }).catch(function () { UI.showTip('这张图读不出来'); });
+    }).catch(function () { UI.showTip(T('page.badImage')); });
   }
 
   function takePasted(e) {
@@ -965,7 +967,7 @@
     var text = (inputEl.value || '').trim();
     if (!text && !pendingImgs.length) return;
     var imgs = pendingImgs.slice(0, 2);
-    if (!text) text = '看看这张图';
+    if (!text) text = T('page.lookAtImage');
 
     // 快捷指令：/总结 /翻译 /画图 /帮助
     if (NS.commands && text.charAt(0) === '/') {
@@ -1044,7 +1046,7 @@
         draw.text = U.scrub(draw.text);
         if (mem.saved.length) {
           if (Chat.rebuildSystem) Chat.rebuildSystem();
-          UI.showTip('已记住：' + mem.saved.join('；'));
+          UI.showTip(T('ui.remembered', { v: mem.saved.join('；') }));
           U.emit('memory', { saved: mem.saved });
         }
         if (NS.perceive) NS.perceive.draw(point.ids);
@@ -1070,10 +1072,10 @@
 
         if (NS.exportImage && assistant) {
           var act = U.el('div', 'xl-msg-act');
-          var exBtn = U.el('button', 'xl-msg-export', '导出这张图');
+          var exBtn = U.el('button', 'xl-msg-export', T('ui.exportThis'));
           exBtn.type = 'button';
           exBtn.addEventListener('click', function () {
-            if (!NS.exportImage.pair(text, draw.text)) UI.showTip('导出失败');
+            if (!NS.exportImage.pair(text, draw.text)) UI.showTip(T('ui.exportFailed'));
           });
           act.appendChild(exBtn);
           assistant.wrap.querySelector('.xl-msg-body').appendChild(act);
@@ -1106,7 +1108,7 @@
     var t = String(text || '').trim();
     if (!t) return;
     if (inputEl) {
-      var prefix = '关于这段内容：\n';
+      var prefix = T('quick.prefill');
       inputEl.value = prefix + t;
       inputEl.style.height = 'auto';
       inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
@@ -1116,7 +1118,7 @@
 
   UI.newChat = function () {
     Chat.newSession();
-    U.convs.create('新对话', true);
+    U.convs.create(T('page.convNew'), true);
     UI.clearMessages();
     renderWelcome();
     UI.setLocked(false);
@@ -1143,12 +1145,12 @@
       NS.chat.abort({
         onStop: function (partial) {
           var text = U.extractDraw(partial).text;
-          if (text) U.convs.append({ role: 'assistant', content: text + '\n\n（已中断）', type: 'text' }, prevId);
+          if (text) U.convs.append({ role: 'assistant', content: text + '\n\n' + T('common.interrupted'), type: 'text' }, prevId);
         }
       });
     }
     var conv = U.convs.current();
-    if (!conv) conv = U.convs.create('新对话', true);
+    if (!conv) conv = U.convs.create(T('page.convNew'), true);
     chatContextFromConv(conv);
     UI.clearMessages();
 
@@ -1206,7 +1208,7 @@
     if (!convs.length) return '<div class="xl-history-empty">' + C.text.convEmpty + '</div>';
     return convs.map(function (c) {
       return '<div class="xl-history-item' + (c.id === cur ? ' on' : '') + '" data-id="' + c.id + '">' +
-        '<span class="xl-history-title" title="双击重命名">' + U.escape(c.title || '新对话') + '</span>' +
+        '<span class="xl-history-title" title="' + T('page.titleHint') + '">' + U.escape(c.title || T('page.convNew')) + '</span>' +
         '<span class="xl-history-meta">' + U.timeText(c.updatedAt) + '</span>' +
         '</div>';
     }).join('');

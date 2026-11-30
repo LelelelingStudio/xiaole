@@ -1,0 +1,416 @@
+/*!
+ * 小了 - 免注册前端数据工具
+ * 只用「不需要 key、允许跨域」的公开接口，失败静默降级，绝不阻塞聊天。
+ */
+(function () {
+  'use strict';
+
+  var NS = (window.Xiaole = window.Xiaole || {});
+  var C = NS.config || {};
+  var I = NS.i18n;
+  var T = function (k, v) { return I ? I.t(k, v) : k; };
+
+  var API = (NS.freeapi = {});
+  var mem = {};
+
+  function cGet(key, ttl) {
+    try {
+      var raw = sessionStorage.getItem('xl-free-' + key);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || Date.now() - o.t > ttl) return null;
+      return o.v;
+    } catch (e) { return null; }
+  }
+
+  function cSet(key, v) {
+    try { sessionStorage.setItem('xl-free-' + key, JSON.stringify({ t: Date.now(), v: v })); } catch (e) {}
+  }
+
+  function jget(url, ms) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 8000);
+    var opt = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    if (ctl) opt.signal = ctl.signal;
+    return fetch(url, opt).then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).finally(function () { clearTimeout(timer); });
+  }
+
+  // 中文城市名 → 经纬度（Open-Meteo 的地理编码，免 key、CORS *）
+  function geocode(name) {
+    var key = 'geo-' + name;
+    var hit = cGet(key, 6 * 3600 * 1000);
+    if (hit) return Promise.resolve(hit);
+    return jget('https://geocoding-api.open-meteo.com/v1/search?count=1&language=' +
+      (I && I.en ? 'en' : 'zh') + '&format=json&name=' + encodeURIComponent(name)).then(function (d) {
+      var r = (d && d.results && d.results[0]) || null;
+      if (!r) return null;
+      var out = { name: r.name, country: r.country, lat: r.latitude, lon: r.longitude, admin: r.admin1 || '' };
+      cSet(key, out);
+      return out;
+    });
+  }
+
+  function approxCity() {
+    var hit = cGet('ip', 30 * 60 * 1000);
+    if (hit) return Promise.resolve(hit);
+    return jget('https://ipwho.is/').then(function (d) {
+      if (!d || d.success === false) return null;
+      var out = { city: d.city, region: d.region, country: d.country, lat: d.latitude, lon: d.longitude, ip: d.ip };
+      cSet('ip', out);
+      return out;
+    });
+  }
+
+  var WCODE = {
+    zh: { 0: '晴', 1: '大致晴', 2: '多云', 3: '阴', 45: '有雾', 48: '雾凇', 51: '小毛毛雨', 53: '毛毛雨', 55: '大毛毛雨', 56: '冻毛毛雨', 57: '强冻毛毛雨', 61: '小雨', 63: '中雨', 65: '大雨', 66: '冻雨', 67: '强冻雨', 71: '小雪', 73: '中雪', 75: '大雪', 77: '雪粒', 80: '阵雨', 81: '强阵雨', 82: '暴雨', 85: '阵雪', 86: '强阵雪', 95: '雷阵雨', 96: '雷阵雨伴冰雹', 99: '强雷暴伴冰雹' },
+    en: { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Rime fog', 51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Light rain', 63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Freezing rain', 71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains', 80: 'Showers', 81: 'Heavy showers', 82: 'Violent showers', 85: 'Snow showers', 86: 'Heavy snow showers', 95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Severe thunderstorm with hail' }
+  };
+
+  API.weather = function (city) {
+    var p = city ? geocode(city) : approxCity().then(function (x) {
+      return x ? { name: x.city, country: x.country, lat: x.lat, lon: x.lon } : null;
+    });
+    return Promise.resolve(p).then(function (g) {
+      if (!g) throw new Error('no place');
+      var key = 'wx-' + g.lat.toFixed(2) + '-' + g.lon.toFixed(2);
+      var hit = cGet(key, 10 * 60 * 1000);
+      var get = hit ? Promise.resolve(hit) : jget('https://api.open-meteo.com/v1/forecast?latitude=' + g.lat +
+        '&longitude=' + g.lon + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m' +
+        '&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3').then(function (d) {
+        cSet(key, d);
+        return d;
+      });
+      return get.then(function (d) {
+        var cur = d.current || {};
+        var daily = d.daily || {};
+        var lang = I && I.en ? 'en' : 'zh';
+        var desc = (WCODE[lang][cur.weather_code] || '—');
+        var place = (g.name || '') + (g.admin && g.admin !== g.name ? '，' + g.admin : '');
+        var rows = [
+          { k: lang === 'en' ? 'Now' : '现在', v: Math.round(cur.temperature_2m) + '°C · ' + desc },
+          { k: lang === 'en' ? 'Feels like' : '体感', v: Math.round(cur.apparent_temperature) + '°C' },
+          { k: lang === 'en' ? 'Humidity' : '湿度', v: Math.round(cur.relative_humidity_2m) + '%' },
+          { k: lang === 'en' ? 'Wind' : '风速', v: Math.round(cur.wind_speed_10m) + ' km/h' }
+        ];
+        if (daily.time) {
+          for (var i = 0; i < Math.min(3, daily.time.length); i++) {
+            rows.push({
+              k: (i === 0 ? (lang === 'en' ? 'Today' : '今天') : daily.time[i].slice(5)) ,
+              v: Math.round(daily.temperature_2m_min[i]) + '~' + Math.round(daily.temperature_2m_max[i]) + '°C · ' +
+                (WCODE[lang][daily.weather_code[i]] || '—')
+            });
+          }
+        }
+        var ctx = (lang === 'en'
+          ? 'Live weather for ' + g.name + ' (' + new Date().toISOString().slice(0, 10) + '): '
+          : '实时天气（' + g.name + '，' + new Date().toISOString().slice(0, 10) + '）：')
+          + rows.map(function (r) { return r.k + ' ' + r.v; }).join('；') +
+          '。数据来源 Open-Meteo。回答时直接用这些数据，不要编造。';
+        return {
+          ok: true, tool: 'weather', title: T('free.weather') + ' · ' + g.name,
+          rows: rows, site: 'https://open-meteo.com/', siteName: 'Open-Meteo', context: ctx
+        };
+      });
+    });
+  };
+
+  API.wiki = function (q) {
+    var lang = I && I.en ? 'en' : 'zh';
+    var host = lang === 'en' ? 'en.wikipedia.org' : 'zh.wikipedia.org';
+    var key = 'wiki-' + lang + '-' + q;
+    var hit = cGet(key, 12 * 3600 * 1000);
+    var get = hit ? Promise.resolve(hit) : jget('https://' + host + '/w/api.php?action=query&format=json&origin=*' +
+      '&generator=search&gsrsearch=' + encodeURIComponent(q) + '&gsrlimit=1&prop=extracts|info|pageimages' +
+      '&inprop=url&piprop=thumbnail&pithumbsize=240&exintro=1&explaintext=1&redirects=1').then(function (d) {
+      cSet(key, d); return d;
+    });
+    return get.then(function (d) {
+      var pages = (d && d.query && d.query.pages) || {};
+      var p = null;
+      Object.keys(pages).forEach(function (k) { if (!p) p = pages[k]; });
+      if (!p || !p.extract) throw new Error('no page');
+      var text = String(p.extract).replace(/\s+/g, ' ').slice(0, 600);
+      return {
+        ok: true, tool: 'wiki', title: T('free.wiki') + ' · ' + p.title,
+        rows: [{ k: p.title, v: text + (text.length >= 600 ? '…' : '') }],
+        thumb: p.thumbnail && p.thumbnail.source,
+        site: p.fullurl || ('https://' + host), siteName: 'Wikipedia',
+        context: (lang === 'en' ? 'Wikipedia extract: ' : '维基百科摘要：') + p.title + ' — ' + text
+      };
+    });
+  };
+
+  var CUR = [
+    { code: 'CNY', names: ['人民币', '元', 'rmb', 'cny', 'yuan'] },
+    { code: 'USD', names: ['美元', '美金', 'usd', 'dollar'] },
+    { code: 'EUR', names: ['欧元', 'eur', 'euro'] },
+    { code: 'JPY', names: ['日元', 'jpy', 'yen'] },
+    { code: 'GBP', names: ['英镑', 'gbp', 'pound'] },
+    { code: 'KRW', names: ['韩元', 'krw', 'won'] },
+    { code: 'HKD', names: ['港币', '港元', 'hkd'] }
+  ];
+
+  function findCur(text, fallback) {
+    var s = String(text || '').toLowerCase();
+    for (var i = 0; i < CUR.length; i++) {
+      for (var j = 0; j < CUR[i].names.length; j++) {
+        if (s.indexOf(CUR[i].names[j]) >= 0) return CUR[i].code;
+      }
+    }
+    return fallback;
+  }
+
+  API.fx = function (text) {
+    var base = 'USD';
+    var s = String(text || '').toLowerCase();
+    if (/人民币|rmb|cny|元/.test(s)) base = 'CNY';
+    if (/欧元|eur/.test(s)) base = 'EUR';
+    if (/日元|jpy/.test(s)) base = 'JPY';
+    if (/英镑|gbp/.test(s)) base = 'GBP';
+    var key = 'fx-' + base;
+    var hit = cGet(key, 30 * 60 * 1000);
+    var get = hit ? Promise.resolve(hit) : jget('https://open.er-api.com/v6/latest/' + base).then(function (d) {
+      cSet(key, d); return d;
+    });
+    return get.then(function (d) {
+      if (!d || !d.rates) throw new Error('no fx');
+      var lang = I && I.en ? 'en' : 'zh';
+      var want = ['CNY', 'USD', 'EUR', 'JPY', 'GBP', 'KRW', 'HKD'].filter(function (c) { return c !== base; });
+      var rows = want.slice(0, 6).map(function (c) {
+        return { k: '1 ' + base + ' → ' + c, v: (d.rates[c] || 0).toFixed(c === 'JPY' || c === 'KRW' ? 2 : 4) };
+      });
+      var ctx = (lang === 'en' ? 'Live exchange rates (base ' + base + ', ' + (d.time_last_update_utc || '') + '): ' : '实时汇率（基准 ' + base + '）：') +
+        rows.map(function (r) { return r.k + ' ' + r.v; }).join('；') + '。数据来源 open.er-api.com。';
+      return { ok: true, tool: 'fx', title: T('free.fx') + ' · ' + base, rows: rows, site: 'https://www.exchangerate-api.com/', siteName: 'open.er-api.com', context: ctx };
+    });
+  };
+
+  API.crypto = function (text) {
+    var s = String(text || '').toLowerCase();
+    var ids = [];
+    if (/bitcoin|btc|比特币/.test(s)) ids.push('bitcoin');
+    if (/ethereum|eth|以太坊|以太币/.test(s)) ids.push('ethereum');
+    if (/dogecoin|doge|狗狗币/.test(s)) ids.push('dogecoin');
+    if (/solana|sol/.test(s)) ids.push('solana');
+    if (!ids.length) ids = ['bitcoin', 'ethereum'];
+    var vs = /美元|usd/.test(s) ? 'usd' : 'cny';
+    var key = 'cg-' + ids.join(',') + '-' + vs;
+    var hit = cGet(key, 10 * 60 * 1000);
+    var get = hit ? Promise.resolve(hit) : jget('https://api.coingecko.com/api/v3/simple/price?ids=' +
+      ids.join(',') + '&vs_currencies=' + vs + '&include_24hr_change=true').then(function (d) { cSet(key, d); return d; });
+    return get.then(function (d) {
+      var lang = I && I.en ? 'en' : 'zh';
+      var rows = ids.map(function (id) {
+        var o = d[id] || {};
+        return { k: id, v: (o[vs] != null ? o[vs].toLocaleString() + ' ' + vs.toUpperCase() : '—') +
+          (o[vs + '_24h_change'] != null ? ' · 24h ' + o[vs + '_24h_change'].toFixed(2) + '%' : '') };
+      });
+      return {
+        ok: true, tool: 'crypto', title: T('free.crypto'), rows: rows,
+        site: 'https://www.coingecko.com/', siteName: 'CoinGecko',
+        context: (lang === 'en' ? 'Live crypto prices: ' : '实时币价：') + rows.map(function (r) { return r.k + ' ' + r.v; }).join('；') +
+          '。仅供参考，不是投资建议，数据来源 CoinGecko。'
+      };
+    });
+  };
+
+  API.book = function (q) {
+    var key = 'book-' + q;
+    var hit = cGet(key, 12 * 3600 * 1000);
+    var get = hit ? Promise.resolve(hit) : jget('https://openlibrary.org/search.json?limit=3&q=' + encodeURIComponent(q)).then(function (d) { cSet(key, d); return d; });
+    return get.then(function (d) {
+      var docs = (d && d.docs) || [];
+      if (!docs.length) throw new Error('no book');
+      var rows = docs.slice(0, 3).map(function (b) {
+        return { k: b.title + (b.author_name ? ' · ' + b.author_name[0] : ''), v: (b.first_publish_year || '') + (b.edition_count ? ' · ' + b.edition_count + ' editions' : '') };
+      });
+      return { ok: true, tool: 'book', title: T('free.book'), rows: rows, site: 'https://openlibrary.org/', siteName: 'Open Library',
+        context: '书籍检索结果：' + rows.map(function (r) { return r.k + ' ' + r.v; }).join('；') };
+    });
+  };
+
+  API.paper = function (q) {
+    var key = 'paper-' + q;
+    var hit = cGet(key, 12 * 3600 * 1000);
+    var get = hit ? Promise.resolve(hit) : jget('https://api.openalex.org/works?per_page=3&search=' + encodeURIComponent(q)).then(function (d) { cSet(key, d); return d; });
+    return get.then(function (d) {
+      var rows = ((d && d.results) || []).map(function (w) {
+        return { k: w.title, v: (w.publication_year || '') + ' · ' + (w.cited_by_count || 0) + ' citations' };
+      });
+      if (!rows.length) throw new Error('no paper');
+      return { ok: true, tool: 'paper', title: T('free.paper'), rows: rows, site: 'https://openalex.org/', siteName: 'OpenAlex',
+        context: '论文检索：' + rows.map(function (r) { return r.k + ' (' + r.v + ')'; }).join('；') };
+    });
+  };
+
+  API.archive = function (url) {
+    var key = 'arc-' + url;
+    var hit = cGet(key, 6 * 3600 * 1000);
+    return (hit ? Promise.resolve(hit) : jget('https://archive.org/wayback/available?url=' + encodeURIComponent(url)).then(function (d) { cSet(key, d); return d; }))
+      .then(function (d) {
+        var c = d && d.archived_snapshots && d.archived_snapshots.closest;
+        if (!c) throw new Error('no snapshot');
+        return {
+          ok: true, tool: 'archive', title: T('free.archive'),
+          rows: [{ k: c.timestamp, v: c.url }], site: c.url, siteName: 'Wayback Machine',
+          context: '网页存档：' + url + ' 最近一次快照 ' + c.timestamp + '（' + c.url + '）'
+        };
+      });
+  };
+
+  API.quake = function () {
+    var hit = cGet('quake', 10 * 60 * 1000);
+    return (hit ? Promise.resolve(hit) : jget('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_month.geojson').then(function (d) { cSet('quake', d); return d; }))
+      .then(function (d) {
+        var fs = (d && d.features) || [];
+        if (!fs.length) throw new Error('no quake');
+        var rows = fs.slice(0, 4).map(function (f) {
+          var p = f.properties || {};
+          return { k: new Date(p.time).toISOString().slice(0, 10), v: 'M' + (p.mag != null ? p.mag.toFixed(1) : '?') + ' · ' + (p.place || '') };
+        });
+        return { ok: true, tool: 'quake', title: T('free.quake'), rows: rows, site: 'https://earthquake.usgs.gov/', siteName: 'USGS',
+          context: '近 30 天全球显著地震：' + rows.map(function (r) { return r.k + ' ' + r.v; }).join('；') };
+      });
+  };
+
+  API.dev = function (text) {
+    var s = String(text || '');
+    var npm = s.match(/(?:npm\s+|npm包\s*)([\w@/.-]+)/i);
+    if (npm) {
+      var name = npm[1].replace(/^npm\s+/i, '');
+      return jget('https://registry.npmjs.org/' + encodeURIComponent(name).replace('%40', '@')).then(function (d) {
+        var latest = (d['dist-tags'] || {}).latest;
+        return { ok: true, tool: 'dev', title: 'npm · ' + (d.name || name),
+          rows: [{ k: 'latest', v: latest || '—' }, { k: 'description', v: String(d.description || '').slice(0, 160) }],
+          site: 'https://www.npmjs.com/package/' + name, siteName: 'npm',
+          context: 'npm 包 ' + name + ' 最新版本 ' + latest + '：' + (d.description || '') };
+      });
+    }
+    var pip = s.match(/(?:pypi\s+|pip\s+install\s+)([\w.-]+)/i);
+    if (pip) {
+      var pn = pip[1];
+      return jget('https://pypi.org/pypi/' + encodeURIComponent(pn) + '/json').then(function (d) {
+        var info = d.info || {};
+        return { ok: true, tool: 'dev', title: 'PyPI · ' + (info.name || pn),
+          rows: [{ k: 'version', v: info.version || '—' }, { k: 'summary', v: String(info.summary || '').slice(0, 160) }],
+          site: info.project_url || ('https://pypi.org/project/' + pn + '/'), siteName: 'PyPI',
+          context: 'PyPI 包 ' + pn + ' 版本 ' + info.version + '：' + (info.summary || '') };
+      });
+    }
+    return Promise.reject(new Error('no package'));
+  };
+
+  /* ================= 意图识别 ================= */
+
+  function cityFrom(text) {
+    var s = String(text || '');
+    var m = s.match(/(?:天气|气温|weather|forecast|temperature)[^，。,.?!?]{0,12}?(?:在|in|of)?\s*([\u4e00-\u9fa5]{2,8}|[A-Za-z][A-Za-z .'-]{1,20})/i);
+    if (m) {
+      var c = (m[1] || '').replace(/(今天|明天|后天|现在|怎么样|如何|咋样|的天气|天气|冷不冷|热不热)/g, '').trim();
+      if (c && !/^(天气|怎么样|如何|今天|明天)$/.test(c)) return c;
+    }
+    var before = s.match(/([\u4e00-\u9fa5]{2,8})(?:今天|明天|后天|现在|这周)?的?天气/);
+    if (before) {
+      var c2 = String(before[1] || '').replace(/(今天|明天|后天|现在|这周|的)/g, '').trim();
+      if (c2) return c2;
+    }
+    var en = s.match(/weather\s*(?:in|for|of)?\s*([A-Za-z][A-Za-z .'-]{1,20})/i);
+    if (en) {
+      var c3 = en[1].replace(/(today|tomorrow|now|this week|like)/ig, '').trim();
+      if (c3) return c3;
+    }
+    return '';
+  }
+
+  API.detect = function (text) {
+    var s = String(text || '');
+    if (/(天气|气温|下雨|下雪|冷不冷|热不热|weather|temperature|forecast|rain|snow)/i.test(s)) {
+      return { tool: 'weather', run: function () { return API.weather(cityFrom(s)); } };
+    }
+    if (/(汇率|兑换|换汇|exchange rate|currency)/i.test(s)) {
+      return { tool: 'fx', run: function () { return API.fx(s); } };
+    }
+    if (/(比特币|以太坊|狗狗币|币价|bitcoin|ethereum|dogecoin|crypto)/i.test(s)) {
+      return { tool: 'crypto', run: function () { return API.crypto(s); } };
+    }
+    if (/(维基百科|维基|wiki)\b/i.test(s)) {
+      var q1 = s.replace(/.*?(维基百科|维基|wiki)/i, '').replace(/[？?。.]/g, '').trim();
+      if (q1) return { tool: 'wiki', run: function () { return API.wiki(q1.slice(0, 40)); } };
+    }
+    if (/(地震|earthquake)/i.test(s)) return { tool: 'quake', run: function () { return API.quake(); } };
+    if (/(网页存档|存档|快照|wayback|archive)/i.test(s)) {
+      var u = s.match(/https?:\/\/[^\s，。]+/);
+      if (u) return { tool: 'archive', run: function () { return API.archive(u[0]); } };
+    }
+    if (/\b(npm|pypi|pip install)\b/i.test(s)) {
+      return { tool: 'dev', run: function () { return API.dev(s); } };
+    }
+    return null;
+  };
+
+  /* ================= YouTube 探测 ================= */
+
+  var YT_ID = 'WlydXS5E8w0';
+  var ytCache = null;
+
+  // 图片探测：不依赖 CORS，能加载缩略图就说明这个网络能到 YouTube
+  function imgPing(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var img = new Image();
+      var timer = setTimeout(function () { if (!done) { done = true; resolve(false); } }, ms || 6000);
+      img.onload = function () { if (!done) { done = true; clearTimeout(timer); resolve(true); } };
+      img.onerror = function () { if (!done) { done = true; clearTimeout(timer); resolve(false); } };
+      img.src = url;
+    });
+  }
+
+  API.probeYouTube = function () {
+    if (ytCache) return Promise.resolve(ytCache);
+    var saved = cGet('yt', 30 * 60 * 1000);
+    if (saved) { ytCache = saved; return Promise.resolve(saved); }
+
+    var fallback = function () {
+      return imgPing('https://i.ytimg.com/vi/' + YT_ID + '/hqdefault.jpg', 6000).then(function (ok) {
+        ytCache = { ok: ok, id: YT_ID, title: 'AI 开始研究数学家的难题了？', author: '了了了科学(Lelele Science)', authorUrl: 'https://www.youtube.com/@LeleleScience' };
+        API._ytMeta = ytCache;
+        cSet('yt', ytCache);
+        return ytCache;
+      });
+    };
+
+    return jget('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' + YT_ID + '&format=json', 6000)
+      .then(function (d) {
+        ytCache = { ok: true, id: YT_ID, title: d.title, author: d.author_name, authorUrl: d.author_url };
+        cSet('yt', ytCache);
+        API._ytMeta = ytCache;
+        return ytCache;
+      })
+      .catch(fallback);
+  };
+
+  API.youtube = function () {
+    return API.probeYouTube().then(function (y) {
+      return {
+        ok: true, tool: 'yt', title: T('yt.title'),
+        rows: [{ k: y.title || 'AI 开始研究数学家的难题了？', v: '@LeleleScience' }],
+        site: 'https://www.youtube.com/@LeleleScience', siteName: 'YouTube',
+        context: '工作室的科普频道「了了了科学 Lelele Science」：https://www.youtube.com/@LeleleScience ，' +
+          '视频《AI 开始研究数学家的难题了？》https://www.youtube.com/watch?v=' + YT_ID + ' 。回答视频相关问题时可以介绍这个频道。'
+      };
+    });
+  };
+
+  API.clearCache = function () {
+    try {
+      for (var i = sessionStorage.length - 1; i >= 0; i--) {
+        var k = sessionStorage.key(i);
+        if (k && k.indexOf('xl-free-') === 0) sessionStorage.removeItem(k);
+      }
+    } catch (e) {}
+    ytCache = null;
+  };
+})();

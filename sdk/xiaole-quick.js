@@ -16,6 +16,8 @@
   if (!NS) return;
 
   var C = NS.config;
+  var I18N = NS.i18n;
+  var T = function (k, v) { return I18N ? I18N.t(k, v) : k; };
 
   function cfg() { return C.quick || {}; }
 
@@ -24,10 +26,10 @@
   var Commands = NS.commands = {};
 
   Commands.list = [
-    { cmd: '/总结', desc: '把随后的内容整理成要点' },
-    { cmd: '/翻译', desc: '翻译成英文（/翻译 中 … 译成中文）' },
-    { cmd: '/画图', desc: '按提示词直接生成一张图' },
-    { cmd: '/帮助', desc: '看这些指令' }
+    { cmd: '/总结', desc: T('quick.cmd.summary') },
+    { cmd: '/翻译', desc: T('quick.cmd.translate') },
+    { cmd: '/画图', desc: T('quick.cmd.image') },
+    { cmd: '/帮助', desc: T('quick.cmd.help') }
   ];
 
   // 自定义指令：存在本地，/命令 名 → 一段提示词
@@ -47,10 +49,10 @@
     var mine = Commands.custom();
     if (mine.length) {
       lines.push('');
-      lines.push('你自定义的：');
+      lines.push(T('quick.customLabel'));
       mine.forEach(function (c) { lines.push('/' + c.name + '　' + c.prompt); });
     }
-    return '可以这样用：\n' + lines.join('\n');
+    return T('quick.helpTitle') + '\n' + lines.join('\n');
   };
 
   /** 返回 { kind:'text'|'image'|'help', text }；不是命令就原样返回 text */
@@ -158,7 +160,7 @@
     pill.id = 'xl-sel-pill';
     pill.className = 'xl-sel-pill';
     pill.type = 'button';
-    pill.innerHTML = '<span class="xl-sel-dot"></span>问小了';
+    pill.innerHTML = '<span class="xl-sel-dot"></span>' + T('quick.ask');
     document.body.appendChild(pill);
 
     var w = 96, h = 34;

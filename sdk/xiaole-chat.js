@@ -425,10 +425,16 @@
     var u = String(userText || '').slice(0, 400);
     var a = String(replyText || '').slice(0, 600);
     if (!u) return Promise.resolve('');
-    var prompt =
-      '请给下面这段对话起一个标题。要求：不超过 12 个字，中文，概括主题，' +
-      '不要标点结尾，不要引号，不要解释，只输出标题本身。\n\n' +
-      '用户：' + u + '\n助手：' + a;
+    var prompt;
+    if (NS.i18n && NS.i18n.en) {
+      prompt = 'Give this conversation a short title in English. Use at most 6 words, ' +
+        'summarize the topic, no ending punctuation, no quotes, no explanation, output the title only.\n\n' +
+        'User: ' + u + '\nAssistant: ' + a;
+    } else {
+      prompt = '请给下面这段对话起一个标题。要求：不超过 12 个字，中文，概括主题，' +
+        '不要标点结尾，不要引号，不要解释，只输出标题本身。\n\n' +
+        '用户：' + u + '\n助手：' + a;
+    }
     var url = C.apiBase + C.chat.endpoint;
     var body = JSON.stringify({
       messages: [{ role: 'user', content: prompt }],

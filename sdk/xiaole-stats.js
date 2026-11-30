@@ -12,6 +12,8 @@
 
   var U = NS.utils;
   var Stats = NS.stats = {};
+  var I18N = NS.i18n;
+  function T(k, v) { return I18N && I18N.t ? I18N.t(k, v) : k; }
 
   function read(key, dft) {
     try {
@@ -67,27 +69,28 @@
   Stats.html = function () {
     var s = Stats.summary();
     var cells = [
-      { k: '对话', v: s.convs },
-      { k: '消息', v: s.messages },
-      { k: '今日消息', v: s.todayMessages },
-      { k: '生图', v: s.images },
-      { k: '记忆', v: s.memory }
+      { k: T('stat.convs'), v: s.convs },
+      { k: T('stat.messages'), v: s.messages },
+      { k: T('stat.today'), v: s.todayMessages },
+      { k: T('stat.images'), v: s.images },
+      { k: T('stat.memory'), v: s.memory }
     ];
     var days = [];
     for (var i = 6; i >= 0; i--) {
       var d = new Date(Date.now() - i * 86400000);
       var k = todayKey(d.getTime());
-      days.push({ label: ['日', '一', '二', '三', '四', '五', '六'][d.getDay()], active: !!s.days[k] });
+      var wl = (I18N && I18N.en) ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['日', '一', '二', '三', '四', '五', '六'];
+      days.push({ label: wl[d.getDay()], active: !!s.days[k] });
     }
 
-    return '<div class="xl-mem-sec">使用情况</div>' +
+    return '<div class="xl-mem-sec">' + T('stat.title') + '</div>' +
       '<div class="xl-stat-grid">' + cells.map(function (c) {
         return '<div class="xl-stat-cell"><b>' + c.v + '</b><span>' + c.k + '</span></div>';
       }).join('') + '</div>' +
       '<div class="xl-stat-days">' + days.map(function (d) {
         return '<div class="xl-stat-day' + (d.active ? ' is-on' : '') + '"><i></i><span>' + d.label + '</span></div>';
       }).join('') + '</div>' +
-      '<div class="xl-store-hint">这些数字只在你的浏览器里算出来，没有上传；清站点数据或换设备后会重新开始。</div>';
+      '<div class="xl-store-hint">' + T('stat.hint') + '</div>';
   };
 
   Stats.reset = function () {

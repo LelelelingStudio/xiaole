@@ -10,6 +10,8 @@
   if (!NS || !NS.utils) return;
   var U = NS.utils;
   var C = NS.config;
+  var I18N = NS.i18n;
+  var T = function (k, v) { return I18N ? I18N.t(k, v) : k; };
 
   var THEME_KEY = 'theme';
   var SNAP_KEY = 'snapshot-last';
@@ -32,7 +34,7 @@
     if (page) page.classList.toggle('xlp-dark', dark);
     if (flo) flo.classList.toggle('xl-dark', dark);
     var btn = document.getElementById('xlp-theme-btn');
-    if (btn) btn.textContent = '主题:' + (mode === 'dark' ? '深' : mode === 'light' ? '浅' : '自动');
+    if (btn) btn.textContent = T('extras.theme', { v: mode === 'dark' ? T('extras.themeDark') : mode === 'light' ? T('extras.themeLight') : T('extras.themeAuto') });
   }
 
   function cycleTheme() {
@@ -98,7 +100,7 @@
         return;
       }
       if (String(c.title || '').toLowerCase().indexOf(query) > -1) {
-        out.push({ conv: c, text: '（对话标题命中）', hit: true });
+        out.push({ conv: c, text: T('extras.searchConvHit'), hit: true });
         return;
       }
       for (var i = msgs.length - 1; i >= 0; i--) {
@@ -122,8 +124,8 @@
     }
     list.innerHTML = out.slice(0, 40).map(function (r) {
       return '<button class="xlp-search-item" type="button" data-conv="' + U.escape(r.conv.id) + '">' +
-        '<span class="xlp-search-title">' + U.escape(r.conv.title || '未命名对话') + '</span>' +
-        '<span class="xlp-search-text">' + U.escape(r.text || '（空对话）') + '</span>' +
+        '<span class="xlp-search-title">' + U.escape(r.conv.title || T('extras.searchUnnamed')) + '</span>' +
+        '<span class="xlp-search-text">' + U.escape(r.text || T('extras.searchEmptyConv')) + '</span>' +
         '</button>';
     }).join('');
   }
@@ -167,7 +169,7 @@
       app: 'lelele-xiaole-conv',
       v: 1,
       system: (C.systemPromptId || 'stable-prompt-1'),
-      title: conv.title || '小了对话',
+      title: conv.title || T('extras.untitled'),
       exportedAt: new Date().toISOString(),
       messages: msgs
     };
@@ -179,16 +181,16 @@
     var lines = ['# ' + data.title, ''];
     data.messages.forEach(function (m) {
       if (m.type === 'image') {
-        if (m.url) lines.push('![图片](' + m.url + ')');
-        if (m.prompt) lines.push('> 画面描述：' + m.prompt);
+        if (m.url) lines.push('![' + (I18N && I18N.en ? 'image' : '图片') + '](' + m.url + ')');
+        if (m.prompt) lines.push('> ' + T('extras.imgDesc') + m.prompt);
         lines.push('');
         return;
       }
-      lines.push((m.role === 'user' ? '**我**：' : '**小了**：') + m.content);
+      lines.push((m.role === 'user' ? '**' + T('common.you') + '**：' : '**' + T('common.assistant') + '**：') + m.content);
       lines.push('');
     });
     lines.push('---');
-    lines.push('由小了导出 · ' + new Date().toLocaleString());
+    lines.push(T('extras.exportBy') + new Date().toLocaleString());
     return lines.join('\n');
   }
 
@@ -214,7 +216,7 @@
           U.escape(m.prompt || '') + '</figcaption></figure>';
       }
       return '<section class="' + (m.role === 'user' ? 'u' : 'a') + '"><h4>' +
-        (m.role === 'user' ? '我' : '小了') + '</h4><p>' + U.escape(String(m.content || '')).replace(/\n/g, '<br>') + '</p></section>';
+        (m.role === 'user' ? T('common.you') : T('common.assistant')) + '</h4><p>' + U.escape(String(m.content || '')).replace(/\n/g, '<br>') + '</p></section>';
     }).join('');
     var win = window.open('', '_blank');
     if (!win) return;
@@ -234,28 +236,28 @@
     reader.onload = function () {
       var data;
       try { data = JSON.parse(String(reader.result || '')); } catch (e) {
-        if (NS.ui && NS.ui.showTip) NS.ui.showTip('这个文件不是小了的对话记录', true);
+        if (NS.ui && NS.ui.showTip) NS.ui.showTip(T('extras.notXiaoleFile'), true);
         return;
       }
       if (!data || data.app !== 'lelele-xiaole-conv' || !Array.isArray(data.messages)) {
-        if (NS.ui && NS.ui.showTip) NS.ui.showTip('这个文件不是小了的对话记录', true);
+        if (NS.ui && NS.ui.showTip) NS.ui.showTip(T('extras.notXiaoleFile'), true);
         return;
       }
       var msgs = data.messages.filter(function (m) {
         return m && (m.role === 'user' || m.role === 'assistant');
       }).map(function (m) {
         if (m.type === 'image') {
-          return { role: 'assistant', type: 'image', url: m.url || '', prompt: m.prompt || '', content: '（生成了图片：' + (m.prompt || '') + '）' };
+          return { role: 'assistant', type: 'image', url: m.url || '', prompt: m.prompt || '', content: (I18N && I18N.en ? '(generated image: ' : '（生成了图片：') + (m.prompt || '') + (I18N && I18N.en ? ')' : '）') };
         }
         return { role: m.role, type: 'text', content: String(m.content || '') };
       });
-      var conv = U.convs.create && U.convs.create(data.title || '导入的对话', true);
+      var conv = U.convs.create && U.convs.create(data.title || T('extras.untitled'), true);
       var id = conv && conv.id;
       if (!id) return;
       msgs.forEach(function (m) { U.convs.append(m, id); });
       if (U.convs.switchTo) U.convs.switchTo(id);
       if (NS.ui && NS.ui.showTip) {
-        NS.ui.showTip('已导入 ' + msgs.length + ' 条（系统提示词按本机的来，所以导进小了上下文才完整）');
+        NS.ui.showTip(T('extras.imported', { n: msgs.length }));
       }
     };
     reader.readAsText(file, 'utf-8');
@@ -306,7 +308,7 @@
     if (!cmds || !cmds.setCustom) return;
     var existing = cmds.custom();
     var raw = window.prompt(
-      '一行一条，格式：名字=提示词\n（提示词里的 {内容} 会被替换成 /名字 后面写的内容）\n留空则清空自定义指令。',
+      T('extras.customHelp'),
       existing.map(function (c) { return c.name + '=' + c.prompt; }).join('\n')
     );
     if (raw === null) return;
@@ -316,7 +318,7 @@
       return { name: line.slice(0, i).trim(), prompt: line.slice(i + 1).trim() };
     }).filter(Boolean);
     cmds.setCustom(list);
-    if (NS.ui && NS.ui.showTip) NS.ui.showTip('已保存 ' + list.length + ' 条自定义指令');
+    if (NS.ui && NS.ui.showTip) NS.ui.showTip(T('extras.customSaved', { n: list.length }));
   }
 
   /* ================= 生成中：停止 ================= */
@@ -413,13 +415,13 @@
     var group = document.createElement('span');
     group.className = 'xlp-extra-group';
     group.innerHTML =
-      '<button class="xlp-btn" id="xlp-search-btn" title="搜索聊天记录">搜索</button>' +
-      '<button class="xlp-btn" id="xlp-theme-btn" title="切换主题">主题:自动</button>' +
-      '<button class="xlp-btn" id="xlp-export-btn" title="导出为 Markdown">导出 MD</button>' +
-      '<button class="xlp-btn" id="xlp-pdf-btn" title="导出为 PDF（打印）">导出 PDF</button>' +
-      '<button class="xlp-btn" id="xlp-cmd-btn" title="自定义快捷指令">自定义指令</button>' +
-      '<button class="xlp-btn" id="xlp-export-json" title="导出对话记录（不含系统提示词）">导出记录</button>' +
-      '<button class="xlp-btn" id="xlp-import-json" title="导入对话记录">导入记录</button>' +
+      '<button class="xlp-btn" id="xlp-search-btn" title="' + T('extras.searchTitle') + '">' + T('extras.search') + '</button>' +
+      '<button class="xlp-btn" id="xlp-theme-btn" title="' + T('ui.theme') + '">' + T('extras.theme', { v: T('extras.themeAuto') }) + '</button>' +
+      '<button class="xlp-btn" id="xlp-export-btn" title="Markdown">' + T('extras.exportMd') + '</button>' +
+      '<button class="xlp-btn" id="xlp-pdf-btn" title="PDF">' + T('extras.exportPdf') + '</button>' +
+      '<button class="xlp-btn" id="xlp-cmd-btn" title="' + T('extras.cmd') + '">' + T('extras.cmd') + '</button>' +
+      '<button class="xlp-btn" id="xlp-export-json" title="' + T('extras.exportJsonTip') + '">' + T('extras.exportJson') + '</button>' +
+      '<button class="xlp-btn" id="xlp-import-json" title="' + T('extras.importJsonTip') + '">' + T('extras.importJson') + '</button>' +
       '<input type="file" id="xlp-import-file" accept="application/json,.json" style="display:none" />';
     actions.insertBefore(group, actions.firstChild);
 
@@ -427,16 +429,16 @@
     var more = document.createElement('button');
     more.className = 'xlp-btn';
     more.id = 'xlp-more-btn';
-    more.textContent = '更多';
+    more.textContent = T('extras.more');
     var menu = document.createElement('div');
     menu.className = 'xlp-more-menu';
     menu.id = 'xlp-more-menu';
     menu.style.display = 'none';
     menu.innerHTML = [
-      ['搜索聊天记录', 'search'], ['切换主题', 'theme'],
-      ['导出 Markdown', 'md'], ['导出 PDF', 'pdf'],
-      ['导出记录(不含提示词)', 'json'], ['导入记录', 'imp'],
-      ['自定义指令', 'cmd'], ['本地快照', 'snap']
+      [T('extras.searchTitle'), 'search'], [T('ui.theme'), 'theme'],
+      [T('extras.exportMd'), 'md'], [T('extras.exportPdf'), 'pdf'],
+      [T('extras.exportJson') + (I18N && I18N.en ? '' : '(不含提示词)'), 'json'], [T('extras.importJson'), 'imp'],
+      [T('extras.cmd'), 'cmd'], [T('extras.snapshot'), 'snap']
     ].map(function (x) { return '<button type="button" data-act="' + x[1] + '">' + x[0] + '</button>'; }).join('');
     var importInput = document.getElementById('xlp-import-file');
     if (importInput) importInput.addEventListener('change', function () {
@@ -480,7 +482,7 @@
       var snap = document.createElement('button');
       snap.className = 'xlp-btn';
       snap.id = 'xlp-snap-btn';
-      snap.textContent = '本地快照';
+      snap.textContent = T('extras.snapshot');
       snap.addEventListener('click', function () { takeSnapshot(false); downloadSnapshot(); });
       flat.appendChild(snap);
     }
