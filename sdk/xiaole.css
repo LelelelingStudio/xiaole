@@ -1055,7 +1055,8 @@
   position: absolute;
   inset: 0;
   background: rgba(20, 28, 48, 0.62);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .xlp-lightbox-body {
@@ -1331,6 +1332,8 @@ body.xl-anchor-left .xl-reset-dot {
   inset: 0;
   z-index: 999999;
   background: rgba(0,0,0,.28);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;

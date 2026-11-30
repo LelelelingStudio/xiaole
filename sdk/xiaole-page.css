@@ -535,6 +535,8 @@ body::before {
     inset: 0;
     z-index: 15;
     background: rgba(30, 40, 70, 0.24);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.2s ease;
@@ -727,7 +729,8 @@ body::before {
   position: absolute;
   inset: 0;
   background: rgba(20, 28, 48, 0.62);
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 
 .xlp-lightbox-body {
@@ -990,7 +993,7 @@ body::before {
   inset: 0;
   z-index: 10001;
 }
-.xlp-search-mask { position: absolute; inset: 0; background: rgba(10, 14, 22, .38); }
+.xlp-search-mask { position: absolute; inset: 0; background: rgba(10, 14, 22, .38); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .xlp-search-panel {
   position: relative;
   width: min(560px, calc(100vw - 32px));
@@ -1168,3 +1171,14 @@ body::before {
 .xlp-yt-bar a { font-size: 12px; color: #6d86c8; text-decoration: none; }
 .xlp-dark .xlp-yt-meta b { color: #e7ecf9; }
 .xlp-dark .xlp-yt-meta span { color: #9aa6bf; }
+
+/* 窄屏：顶栏只留「更多」，其余操作收进菜单，避免换行挤压 */
+.xlp-extra-group { display: none !important; }
+#xlp-more-btn { display: inline-flex !important; }
+#xlp-export-top, #xlp-mem-top, #xlp-new-top, #xlp-snap-btn { display: none !important; }
+
+@media (max-width: 759px) {
+  .xlp-header { flex-wrap: nowrap; align-items: center; }
+  .xlp-actions { flex: 0 0 auto !important; width: auto; }
+  .xlp-actions .xlp-more-menu { max-width: calc(100vw - 32px); }
+}

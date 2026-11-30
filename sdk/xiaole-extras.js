@@ -435,6 +435,7 @@
     menu.id = 'xlp-more-menu';
     menu.style.display = 'none';
     menu.innerHTML = [
+      [T('page.exportImage'), 'img'], [T('page.memory'), 'mem'], [T('common.newChat'), 'new'],
       [T('extras.searchTitle'), 'search'], [T('ui.theme'), 'theme'],
       [T('extras.exportMd'), 'md'], [T('extras.exportPdf'), 'pdf'],
       [T('extras.exportJson') + (I18N && I18N.en ? '' : '(不含提示词)'), 'json'], [T('extras.importJson'), 'imp'],
@@ -455,7 +456,10 @@
       if (!b) return;
       menu.style.display = 'none';
       var act = b.getAttribute('data-act');
-      if (act === 'search') openSearch();
+      if (act === 'img') { var ib = document.getElementById('xlp-export-top'); if (ib) ib.click(); }
+      else if (act === 'mem') { if (NS.memory) NS.memory.panel(); }
+      else if (act === 'new') { var nb = document.getElementById('xlp-new-top'); if (nb) nb.click(); }
+      else if (act === 'search') openSearch();
       else if (act === 'theme') cycleTheme();
       else if (act === 'md') exportMarkdown();
       else if (act === 'pdf') exportPdf();
@@ -466,9 +470,9 @@
     });
 
     function syncNarrow() {
-      var narrow = window.innerWidth < 620;
-      group.style.display = narrow ? 'none' : 'contents';
-      more.style.display = narrow ? 'inline-flex' : 'none';
+      var narrow = window.innerWidth < 760;
+      group.style.display = '';
+      more.style.display = '';
       if (!narrow) menu.style.display = 'none';
     }
     syncNarrow();

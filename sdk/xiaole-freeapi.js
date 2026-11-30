@@ -373,13 +373,29 @@
     });
   }
 
+  function netPing(url, ms) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var ac = null;
+      try { ac = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function () { if (done) return; done = true; try { ac && ac.abort(); } catch (e) {} resolve(false); }, ms || 6000);
+      fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ac ? ac.signal : undefined })
+        .then(function () { if (done) return; done = true; clearTimeout(timer); resolve(true); })
+        .catch(function () { if (done) return; done = true; clearTimeout(timer); resolve(false); });
+    });
+  }
+
   API.probeYouTube = function () {
     if (ytCache) return Promise.resolve(ytCache);
     var saved = cGet('yt', 30 * 60 * 1000);
     if (saved) { ytCache = saved; return Promise.resolve(saved); }
 
     var fallback = function () {
-      return imgPing('https://i.ytimg.com/vi/' + YT_ID + '/hqdefault.jpg', 6000).then(function (ok) {
+      return Promise.all([
+        imgPing('https://i.ytimg.com/vi/' + YT_ID + '/hqdefault.jpg', 6000),
+        netPing('https://www.youtube.com/favicon.ico', 6000)
+      ]).then(function (r) {
+        var ok = !!(r[0] || r[1]);
         ytCache = { ok: ok, id: YT_ID, title: 'AI 开始研究数学家的难题了？', author: '了了了科学(Lelele Science)', authorUrl: 'https://www.youtube.com/@LeleleScience' };
         API._ytMeta = ytCache;
         cSet('yt', ytCache);

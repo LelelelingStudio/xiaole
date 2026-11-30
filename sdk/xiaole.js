@@ -60,6 +60,8 @@
     'xiaole-extras.js'
   ];
 
+  var VERSION = '20261130h';
+
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;
     var link = document.createElement('link');
@@ -87,7 +89,7 @@
     var seq = Promise.resolve();
     MODULES.forEach(function (name) {
       seq = seq.then(function () {
-        return loadScript(baseUrl + '/sdk/' + name);
+        return loadScript(baseUrl + '/sdk/' + name + '?v=20261130h');
       });
     });
     return seq;
@@ -322,7 +324,7 @@
 
   function main() {
     // 样式先注入，未授权时也有样式
-    injectCSS(baseUrl + '/sdk/xiaole.css');
+    injectCSS(baseUrl + '/sdk/xiaole.css?v=' + VERSION);
 
     loadModules()
       .then(function () {
