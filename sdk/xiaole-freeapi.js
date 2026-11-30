@@ -309,8 +309,11 @@
     var s = String(text || '');
     var m = s.match(/(?:天气|气温|weather|forecast|temperature)[^，。,.?!?]{0,12}?(?:在|in|of)?\s*([\u4e00-\u9fa5]{2,8}|[A-Za-z][A-Za-z .'-]{1,20})/i);
     if (m) {
-      var c = (m[1] || '').replace(/(今天|明天|后天|现在|怎么样|如何|咋样|的天气|天气|冷不冷|热不热)/g, '').trim();
-      if (c && !/^(天气|怎么样|如何|今天|明天)$/.test(c)) return c;
+      var c = (m[1] || '').replace(/(今天|明天|后天|现在|怎么样|如何|咋样|的天气|天气|冷不冷|热不热)/g, '')
+        .replace(/^(in|at|for|of)\s+/i, '')
+        .replace(/\b(today|tomorrow|tonight|now|this week|like|please)\b/ig, '')
+        .replace(/\s+/g, ' ').trim();
+      if (c && !/^(天气|怎么样|如何|今天|明天|in|at|for|of)$/i.test(c)) return c;
     }
     var before = s.match(/([\u4e00-\u9fa5]{2,8})(?:今天|明天|后天|现在|这周)?的?天气/);
     if (before) {
@@ -319,7 +322,9 @@
     }
     var en = s.match(/weather\s*(?:in|for|of)?\s*([A-Za-z][A-Za-z .'-]{1,20})/i);
     if (en) {
-      var c3 = en[1].replace(/(today|tomorrow|now|this week|like)/ig, '').trim();
+      var c3 = en[1].replace(/^(in|at|for|of)\s+/i, '')
+        .replace(/\b(today|tomorrow|tonight|now|this week|like|please)\b/ig, '')
+        .replace(/\s+/g, ' ').trim();
       if (c3) return c3;
     }
     return '';
