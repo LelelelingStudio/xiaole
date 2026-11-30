@@ -303,6 +303,76 @@
     return Promise.reject(new Error('no package'));
   };
 
+  /* ============ 了了了游实时榜单（analytics 已放行 *.leleleling.site） ============ */
+
+  var RANK_API = 'https://analytics.leleleling.site/api/breakdown?site=1&cmp=1&limit=1000&dim=event&range=30d';
+  var GAME_DB = 'https://game.leleleling.site/main_game_data.json';
+
+  API.detectGameRank = function (text) {
+    var s = String(text || '');
+    var aboutGame = /(了了了游|游戏|game|小游戏)/i.test(s);
+    var aboutRank = /(排行|排名|榜单|榜|热榜|top\s*10|top\s*3|ranking|leaderboard|most played|热门)/i.test(s);
+    return !!(aboutGame && aboutRank);
+  };
+
+  API.gameRanking = function () {
+    var cacheKey = 'game-rank-30d';
+    var hit = cGet(cacheKey, 10 * 60 * 1000);
+    if (hit) return Promise.resolve(hit);
+
+    return Promise.all([jget(RANK_API, 12000), jget(GAME_DB, 12000)]).then(function (res) {
+      var events = (res[0] && res[0].breakdowns && res[0].breakdowns.event) || [];
+      var catalog = res[1] || [];
+      if (!events.length) throw new Error('no events');
+
+      // 与官网排行榜同口径：事件名里的 id / 中英文名 / 旧名都归一到同一款游戏
+      var lookup = {};
+      var display = function (g) { return g.name_zh || g.name || g.name_en || ''; };
+      catalog.forEach(function (g) {
+        [g.id, g.name_zh, g.name_en, g.name, g.title].concat(g.previousNames || []).forEach(function (n) {
+          if (n) lookup[String(n).trim().toLowerCase()] = display(g);
+        });
+      });
+
+      var agg = {};
+      events.forEach(function (e) {
+        var name = String(e.name || '');
+        if (name.indexOf('play-game_') !== 0) return;
+        var raw = name.slice(10);
+        var label = lookup[raw.trim().toLowerCase()] || raw;
+        if (!agg[label]) agg[label] = { play: 0, visits: 0 };
+        agg[label].play += Number(e.value) || 0;
+        agg[label].visits += Number(e.visits) || 0;
+      });
+
+      var list = Object.keys(agg).map(function (k) {
+        return { name: k, play: agg[k].play, visits: agg[k].visits };
+      }).sort(function (a, b) { return b.play - a.play; });
+
+      var top = list.slice(0, 10);
+      var rows = top.map(function (g, i) {
+        return { k: (i + 1) + '. ' + g.name, v: g.play + ' 次' };
+      });
+      var when = new Date();
+      var dateStr = when.getFullYear() + '-' + String(when.getMonth() + 1).padStart(2, '0') + '-' + String(when.getDate()).padStart(2, '0');
+      var topLine = top.slice(0, 5).map(function (g, i) {
+        return (i + 1) + '. ' + g.name + ' ' + g.play + ' 次';
+      }).join('；');
+
+      var out = {
+        ok: true, tool: 'ranking', title: T('free.rankingTitle') || '了了了游 · 近 30 天游玩榜',
+        site: 'https://game.leleleling.site',
+        rows: rows,
+        text: topLine,
+        context: '【了了了游实时榜单 · 近 30 天游玩次数 · 抓取于 ' + dateStr + '】\n' +
+          '全站 ' + catalog.length + ' 款游戏；游玩榜前 5：' + topLine + '\n' +
+          '（这是刚刚实时抓取的官网统计数据，问排行/前三/热门直接给名次和次数；另可提示用户官网还有总榜、收藏榜、游玩榜三栏。）'
+      };
+      cSet(cacheKey, out);
+      return out;
+    });
+  };
+
   /* ================= 意图识别 ================= */
 
   function cityFrom(text) {
@@ -492,6 +562,8 @@
     var key = 'site:' + u;
     var saved = cGet(key, 10 * 60 * 1000);
     if (saved) return Promise.resolve(saved);
+    // 抓取失败记住 10 分钟，避免每次提问都白等两轮超时
+    if (cGet(key + ':fail', 10 * 60 * 1000)) return Promise.reject(new Error('site unreachable'));
 
     var viaProxy = function () {
       return jtext('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 12000).then(function (html) {
@@ -519,6 +591,9 @@
       };
       cSet(key, out);
       return out;
+    }).catch(function (err) {
+      cSet(key + ':fail', 1);
+      throw err;
     });
   };
 

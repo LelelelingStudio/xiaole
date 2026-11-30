@@ -780,8 +780,12 @@
       ? freeIntent.run().catch(function () { return null; })
       : Promise.resolve(null);
 
-    // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文
-    var siteUrl = (NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
+    // 了了了游实时榜单：analytics 已放行工作室域名，直接拉最新统计
+    var rankOn = !!(NS.freeapi && NS.freeapi.detectGameRank && NS.freeapi.detectGameRank(text));
+    var rankP = rankOn ? NS.freeapi.gameRanking().catch(function () { return null; }) : Promise.resolve(null);
+
+    // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文（榜单已有实时数据，不重复抓）
+    var siteUrl = (!rankOn && NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
     var siteP = siteUrl
       ? NS.freeapi.siteRead(siteUrl).catch(function () { return null; })
       : Promise.resolve(null);
@@ -797,6 +801,12 @@
     return siteP;
     }).then(function (siteRes) {
       if (siteRes && siteRes.ok) ctxParts.push(siteRes.context);
+      return rankP;
+    }).then(function (rankRes) {
+      if (rankRes && rankRes.ok) {
+        ctxParts.push(rankRes.context);
+        if (U.convs.currentId() === sendConvId) renderDataCard(rankRes, sendConvId);
+      }
     Chat.send(text, {
       context: ctxParts.join('\n\n'),
       images: imgs,
