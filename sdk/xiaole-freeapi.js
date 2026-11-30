@@ -373,6 +373,17 @@
     });
   }
 
+  function jtext(url, ms) {
+    return new Promise(function (resolve, reject) {
+      var ac = null;
+      try { ac = new AbortController(); } catch (e) {}
+      var timer = setTimeout(function () { try { ac && ac.abort(); } catch (e) {} reject(new Error('timeout')); }, ms || 8000);
+      fetch(url, { signal: ac ? ac.signal : undefined, cache: 'no-store' })
+        .then(function (r) { clearTimeout(timer); if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+        .then(resolve).catch(reject);
+    });
+  }
+
   function netPing(url, ms) {
     return new Promise(function (resolve) {
       var done = false;
@@ -422,6 +433,67 @@
         context: '工作室的科普频道「了了了科学 Lelele Science」：https://www.youtube.com/@LeleleScience ，' +
           '视频《AI 开始研究数学家的难题了？》https://www.youtube.com/watch?v=' + YT_ID + ' 。回答视频相关问题时可以介绍这个频道。'
       };
+    });
+  };
+
+
+  /* ===== 工作室官网实时详情（免 key 的网页转文本） ===== */
+  var SITES = [
+    { id: 'game', aliases: ['了了了游', 'lelele game', '游戏平台', '小游戏'], url: 'https://game.leleleling.site' },
+    { id: 'read', aliases: ['了了了读', 'lelele read', '阅读', '读书'], url: 'https://read.leleleling.site' },
+    { id: 'farmer', aliases: ['happy farmer', '爱种地的农民', '农场'], url: 'https://happyfarmer.game.leleleling.site' },
+    { id: 'timepin', aliases: ['timepin', '时光扣', '任务管理'], url: 'https://timepin-tools.leleleling.site' },
+    { id: 'lsfp', aliases: ['lsfp', '图片格式', '压缩'], url: 'https://lsfp.leleleling.site' },
+    { id: 'search', aliases: ['了了了搜', 'lelele search', '聚合搜索'], url: 'https://search.leleleling.site' },
+    { id: 'transfer', aliases: ['了了了传输', 'lelele transfer', '传文件', 'p2p'], url: 'https://transfer.leleleling.site' },
+    { id: 'sudoku', aliases: ['数独', 'sudoku'], url: 'https://sudoku.leleleling.site' },
+    { id: 'chess', aliases: ['lelele chess', '国际象棋', '下棋'], url: 'https://chess.leleleling.site' },
+    { id: 'bibletree', aliases: ['bibletree', '圣经', '人物关系'], url: 'https://bibletree.leleleling.site' },
+    { id: 'photoedits', aliases: ['photoedits', '图像处理'], url: 'https://photoedits.leleleling.site' }
+  ];
+  var SITE_INTENT = /(详情|具体|怎么用|怎么玩|有什么|有哪些|排行|榜单|前[三1-9]|最新|更新|介绍|功能|价格|收费|好玩|推荐|官网|打开|地址)/;
+
+  function siteOf(text) {
+    var s = String(text || '').toLowerCase();
+    for (var i = 0; i < SITES.length; i++) {
+      for (var j = 0; j < SITES[i].aliases.length; j++) {
+        if (s.indexOf(String(SITES[i].aliases[j]).toLowerCase()) >= 0) return SITES[i];
+      }
+    }
+    return null;
+  }
+
+  /** 用户问“我们某个产品的详情”时，返回官网地址；否则 null */
+  API.detectSite = function (text) {
+    var t = String(text || '');
+    if (!SITE_INTENT.test(t)) return null;
+    var p = siteOf(t);
+    return p ? p.url : null;
+  };
+
+  /** 读取工作室官网（*.leleleling.site）的实时正文，仅用免 key 的 r.jina.ai */
+  API.siteRead = function (url, max) {
+    var u = String(url || '');
+    if (!/^https:\/\/[a-z0-9.-]+\.leleleling\.site\/?$/i.test(u) && !/^https:\/\/(game|xiaole)\.leleleling\.site\/?$/i.test(u)) {
+      return Promise.reject(new Error('site not allowed'));
+    }
+    var key = 'site:' + u;
+    var saved = cGet(key, 10 * 60 * 1000);
+    if (saved) return Promise.resolve(saved);
+    var reader = 'https://r.jina.ai/' + u;
+    return jtext(reader, 15000).then(function (txt) {
+      var body = String(txt || '');
+      if (!body || body.length < 40) throw new Error('empty');
+      var title = (body.match(/Title:\s*(.+)/) || [])[1] || '';
+      var content = body.replace(/^Title:[\s\S]*?Markdown Content:\s*/i, '').trim();
+      content = content.replace(/!\[Image[^\]]*\]\([^)]*\)/g, '').replace(/\n{3,}/g, '\n\n');
+      var out = {
+        ok: true, tool: 'site', url: u, title: title.trim(),
+        text: content.slice(0, max || 5000),
+        context: '【官网实时内容 ' + u + '】\n' + content.slice(0, max || 5000) + '\n（这是刚抓取的官网正文，回答具体功能/榜单/最新内容时以它为准；没写到的就说官网暂未列出。）'
+      };
+      cSet(key, out);
+      return out;
     });
   };
 

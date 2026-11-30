@@ -780,6 +780,12 @@
       ? freeIntent.run().catch(function () { return null; })
       : Promise.resolve(null);
 
+    // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文
+    var siteUrl = (NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
+    var siteP = siteUrl
+      ? NS.freeapi.siteRead(siteUrl).catch(function () { return null; })
+      : Promise.resolve(null);
+
     // 知识库补充上下文是异步的（要按需取档案），取完再发
     var go = function (kbCtx) {
     if (kbCtx) ctxParts.push(kbCtx);
@@ -788,6 +794,9 @@
         ctxParts.push(f.context);
         if (U.convs.currentId() === sendConvId) renderDataCard(f, sendConvId);
       }
+    return siteP;
+    }).then(function (siteRes) {
+      if (siteRes && siteRes.ok) ctxParts.push(siteRes.context);
     Chat.send(text, {
       context: ctxParts.join('\n\n'),
       images: imgs,
