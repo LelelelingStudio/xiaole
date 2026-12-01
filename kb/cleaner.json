@@ -1,0 +1,16 @@
+{
+  "id": "cleaner",
+  "name": "了了了清理 Lelele Cleaner",
+  "site": "https://cleaner.leleleling.site",
+  "aliases": [
+    "了了了清理",
+    "lelele cleaner",
+    "cleaner",
+    "清理",
+    "清理工具",
+    "清磁盘",
+    "磁盘清理"
+  ],
+  "brief": "了了了清理（Lelele Cleaner）",
+  "detail": "了了了清理（Lelele Cleaner）\n\n· 网址：https://cleaner.leleleling.site ｜ 仓库：`LelelelingStudio/lelele-cleaner` ｜ 安装包在站点 downloads/ 与 GitHub Releases\n· 定位：原生 macOS 清理工具，不订阅、不弹广告，只做“看清楚 + 安全地清”。\n· 系统：macOS 12 及以上，Apple 芯片与 Intel 通用（Universal）。\n· 悬浮球：桌面常驻小球。单击弹「一键快清」（估算可回收多少，缓存/开发缓存/大文件/旧安装包四类）；双击开主窗口；Option+点击进清理页；右键出菜单。\n· 主窗口分页：概览（磁盘占用 + 空间趋势曲线 + 预计多久写满）、清理、空间地图、大文件、工具、终端、系统、权限、历史、关于。\n· 清理口径：可再生的缓存才真正删除；其它一律移到废纸篓 `~/.Trash/deleted by LeleleCleaner/`，可以还原，不提供不可逆的操作入口。\n· 开发缓存页：Xcode DerivedData / iOS 调试符号 / 模拟器缓存 / Homebrew / npm / yarn / pnpm / pip / SwiftPM / CocoaPods / Playwright 缓存，以及 30 天没动过的 node_modules；每行标“删了会怎样”，只有纯缓存默认勾选。\n· 重复文件：按“内容相同”和“文件名相同”两组列出，显示可回收空间。\n· 空间趋势：每 6 小时采一次样，最多留 2000 条；按近 14 天增长估算“约 N 天后写满”，一天涨不到 50 MB 就不预测。\n· 自动化：URL scheme `lelelecleaner://open|clean|scan|quick|ai`，可配苹果快捷指令与 Siri；支持访达 QuickLook 预览、通知中心/桌面小组件。\n· 格式：内建 LSFP（工作室自研图片格式）预览，截图可以直接归档成 LSFP。\n· 更新：应用内读站点 update.json，按芯片架构和系统版本给出对应安装包，人多选时标“推荐”。\n· 隐私：不联网上报任何文件路径；悬浮球、趋势数据都只存在本机 `~/Library/Application Support/LeleleCleaner/`。"
+}

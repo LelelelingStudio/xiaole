@@ -149,6 +149,18 @@
         "videos",
         "science channel"
       ]
+    },
+    {
+      "id": "cleaner",
+      "name": "了了了清理 Lelele Cleaner",
+      "site": "https://cleaner.leleleling.site",
+      "aliases": [
+        "了了了清理",
+        "lelele cleaner",
+        "cleaner",
+        "清理工具",
+        "磁盘清理"
+      ]
     }
   ],
   "domains": {
@@ -163,6 +175,7 @@
     "transferassistant.leleleling.site": "transfer",
     "bibletree.leleleling.site": "bibletree",
     "photoedits.leleleling.site": "photoedits",
-    "sudoku.leleleling.site": "sudoku"
+    "sudoku.leleleling.site": "sudoku",
+    "cleaner.leleleling.site": "cleaner"
   }
 }

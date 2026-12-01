@@ -28,6 +28,20 @@
     Chat.session.productPrompt = (text || '').trim();
   };
 
+  // 宿主可注入的实时状态（如桌面端磁盘剩余、当前页面数据）：
+  // 宿主在页面里设 window.__XIAOLE_CONTEXT__ = {...} 或字符串，这里原样拼进 system。
+  // 只在开启新对话时拼一次，不写入对话历史，卸载/清空即时生效。
+  function hostContext() {
+    try {
+      var c = window.__XIAOLE_CONTEXT__ || window.__LEL_CONTEXT__;
+      if (!c) return '';
+      var s = typeof c === 'string' ? c : JSON.stringify(c);
+      if (!s || s === '{}' || s === '""') return '';
+      if (s.length > 900) s = s.slice(0, 900) + '…';
+      return '\n\n【宿主实时状态】\n' + s;
+    } catch (e) { return ''; }
+  }
+
   // 组装 system 消息：只在开启新对话那一刻拼一次，后续不会重复叠加
   function buildSystemPrompt() {
     var base = C.basePrompt || '';
@@ -37,8 +51,8 @@
       try { mem = NS.memory.prompt() || ''; } catch (e) { mem = ''; }
     }
     if (mem) base += '\n\n' + mem;
-    if (product) return base + '\n\n【当前产品说明】\n' + product;
-    return base;
+    if (product) base = base + '\n\n【当前产品说明】\n' + product;
+    return base + hostContext();
   }
 
   /* ================= 本地存储 ================= */
