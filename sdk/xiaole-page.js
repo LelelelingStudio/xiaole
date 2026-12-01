@@ -180,6 +180,13 @@
 
   /* ================= 会话列表 ================= */
 
+  // 默认名（新对话 / New chat）跟着界面语言走，用户自己起的名字原样保留
+  function convTitle(t) {
+    var v = String(t || '').trim();
+    if (!v || v === '新对话' || v === 'New chat') return T('page.convNew');
+    return v;
+  }
+
   function refreshConvList() {
     if (!convListEl) return;
     var convs = U.convs.all();
@@ -197,8 +204,8 @@
         return (
           '<div class="xlp-conv' + active + '" data-id="' + c.id + '">' +
           '<div class="xlp-conv-main">' +
-          '<span class="xlp-conv-title">' + U.escape(c.title || T('page.convNew')) + '</span>' +
-          '<span class="xlp-conv-meta">' + U.timeText(c.updatedAt) + ' · ' + count + ' ' + T('page.convCount') + '</span>' +
+          '<span class="xlp-conv-title">' + U.escape(convTitle(c.title)) + '</span>' +
+          '<span class="xlp-conv-meta">' + U.timeText(c.updatedAt) + ' · ' + U.convCountText(count) + '</span>' +
           '</div>' +
           '<button class="xlp-conv-del" data-del="' + c.id + '" title="' + T('common.delete') + '">✕</button>' +
           '</div>'
@@ -624,8 +631,8 @@
       '<div class="xlp-msg-body"><div class="xlp-yt">' +
       '<button class="xlp-yt-poster" type="button" style="background-image:url(https://i.ytimg.com/vi/' + U.escape(id) + '/hqdefault.jpg)">' +
       '<span class="xlp-yt-play">▶</span></button>' +
-      '<div class="xlp-yt-meta"><b>' + U.escape(meta.title || 'AI 开始研究数学家的难题了？') + '</b>' +
-      '<span>' + U.escape(meta.author || '了了了科学') + '</span></div>' +
+      '<div class="xlp-yt-meta"><b>' + U.escape(meta.title || T('yt.fallbackTitle')) + '</b>' +
+      '<span>' + U.escape(meta.author || T('yt.fallbackAuthor')) + '</span></div>' +
       '<div class="xlp-yt-bar"><a href="https://www.youtube.com/watch?v=' + U.escape(id) + '" target="_blank" rel="noopener">' +
       T('yt.watch') + ' ↗</a></div></div></div>';
     listEl.appendChild(wrap);
@@ -786,8 +793,12 @@
 
     // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文（榜单已有实时数据，不重复抓）
     var siteUrl = (!rankOn && NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
+    // 最多等 3 秒：官网抓不通就先用知识库回答，不让用户干等
     var siteP = siteUrl
-      ? NS.freeapi.siteRead(siteUrl).catch(function () { return null; })
+      ? Promise.race([
+          NS.freeapi.siteRead(siteUrl).catch(function () { return null; }),
+          new Promise(function (resolve) { setTimeout(function () { resolve(null); }, 3000); })
+        ])
       : Promise.resolve(null);
 
     // 知识库补充上下文是异步的（要按需取档案），取完再发

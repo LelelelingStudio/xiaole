@@ -549,14 +549,27 @@
     return (prefix || 'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
   };
 
+  var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
   U.timeText = function (ts) {
     var d = new Date(ts || Date.now());
     var now = new Date();
+    var en = !!(NS.i18n && NS.i18n.en);
     var sameDay = d.toDateString() === now.toDateString();
     var hm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     if (sameDay) return hm;
+    if (en) {
+      var md = MONTHS_EN[d.getMonth()] + ' ' + d.getDate();
+      return d.getFullYear() === now.getFullYear() ? md : md + ', ' + d.getFullYear();
+    }
     if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '月' + d.getDate() + '日';
     return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+  };
+
+  // 会话条数：英文按单复数，中文直接接「条」
+  U.convCountText = function (n) {
+    if (NS.i18n && NS.i18n.en) return n + ' ' + (n === 1 ? 'message' : 'messages');
+    return n + ' ' + (NS.i18n ? NS.i18n.t('page.convCount') : '条');
   };
 
   /* ---------------- 多对话存储（localStorage） ---------------- */

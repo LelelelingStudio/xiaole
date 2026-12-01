@@ -60,7 +60,7 @@
     'xiaole-extras.js'
   ];
 
-  var VERSION = '20261130k';
+  var VERSION = '20261130l';
 
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;
@@ -89,7 +89,7 @@
     var seq = Promise.resolve();
     MODULES.forEach(function (name) {
       seq = seq.then(function () {
-        return loadScript(baseUrl + '/sdk/' + name + '?v=20261130k');
+        return loadScript(baseUrl + '/sdk/' + name + '?v=20261130l');
       });
     });
     return seq;

@@ -350,23 +350,29 @@
       }).sort(function (a, b) { return b.play - a.play; });
 
       var top = list.slice(0, 10);
+      var en = !!(I && I.en);
+      var unit = en ? ' plays' : ' 次';
       var rows = top.map(function (g, i) {
-        return { k: (i + 1) + '. ' + g.name, v: g.play + ' 次' };
+        return { k: (i + 1) + '. ' + g.name, v: g.play + unit };
       });
       var when = new Date();
       var dateStr = when.getFullYear() + '-' + String(when.getMonth() + 1).padStart(2, '0') + '-' + String(when.getDate()).padStart(2, '0');
       var topLine = top.slice(0, 5).map(function (g, i) {
-        return (i + 1) + '. ' + g.name + ' ' + g.play + ' 次';
-      }).join('；');
+        return (i + 1) + '. ' + g.name + ' ' + g.play + unit;
+      }).join(en ? '; ' : '；');
 
       var out = {
         ok: true, tool: 'ranking', title: T('free.rankingTitle') || '了了了游 · 近 30 天游玩榜',
         site: 'https://game.leleleling.site',
         rows: rows,
         text: topLine,
-        context: '【了了了游实时榜单 · 近 30 天游玩次数 · 抓取于 ' + dateStr + '】\n' +
-          '全站 ' + catalog.length + ' 款游戏；游玩榜前 5：' + topLine + '\n' +
-          '（这是刚刚实时抓取的官网统计数据，问排行/前三/热门直接给名次和次数；另可提示用户官网还有总榜、收藏榜、游玩榜三栏。）'
+        context: en
+          ? '[Lelele Game live ranking · plays in the last 30 days · fetched ' + dateStr + ']\n' +
+            catalog.length + ' games on the platform. Top 5 by plays: ' + topLine + '\n' +
+            '(Freshly fetched from the live stats API. When asked about rankings/top 3/popular games, answer with names and play counts directly; you may mention the site also has Overall / Favorites / Plays tabs.)'
+          : '【了了了游实时榜单 · 近 30 天游玩次数 · 抓取于 ' + dateStr + '】\n' +
+            '全站 ' + catalog.length + ' 款游戏；游玩榜前 5：' + topLine + '\n' +
+            '（这是刚刚实时抓取的官网统计数据，问排行/前三/热门直接给名次和次数；另可提示用户官网还有总榜、收藏榜、游玩榜三栏。）'
       };
       cSet(cacheKey, out);
       return out;
@@ -477,7 +483,7 @@
         netPing('https://www.youtube.com/favicon.ico', 6000)
       ]).then(function (r) {
         var ok = !!(r[0] || r[1]);
-        ytCache = { ok: ok, id: YT_ID, title: 'AI 开始研究数学家的难题了？', author: '了了了科学(Lelele Science)', authorUrl: 'https://www.youtube.com/@LeleleScience' };
+        ytCache = { ok: ok, id: YT_ID, title: T('yt.fallbackTitle'), author: T('yt.fallbackAuthor'), authorUrl: 'https://www.youtube.com/@LeleleScience' };
         API._ytMeta = ytCache;
         cSet('yt', ytCache);
         return ytCache;
@@ -498,10 +504,12 @@
     return API.probeYouTube().then(function (y) {
       return {
         ok: true, tool: 'yt', title: T('yt.title'),
-        rows: [{ k: y.title || 'AI 开始研究数学家的难题了？', v: '@LeleleScience' }],
+        rows: [{ k: y.title || T('yt.fallbackTitle'), v: '@LeleleScience' }],
         site: 'https://www.youtube.com/@LeleleScience', siteName: 'YouTube',
-        context: '工作室的科普频道「了了了科学 Lelele Science」：https://www.youtube.com/@LeleleScience ，' +
-          '视频《AI 开始研究数学家的难题了？》https://www.youtube.com/watch?v=' + YT_ID + ' 。回答视频相关问题时可以介绍这个频道。'
+        context: (I && I.en)
+          ? 'Studio science channel "Lelele Science": https://www.youtube.com/@LeleleScience — video "' + (y.title || T('yt.fallbackTitle')) + '" https://www.youtube.com/watch?v=' + YT_ID + '. Introduce this channel when asked about videos.'
+          : '工作室的科普频道「了了了科学 Lelele Science」：https://www.youtube.com/@LeleleScience ，' +
+            '视频《AI 开始研究数学家的难题了？》https://www.youtube.com/watch?v=' + YT_ID + ' 。回答视频相关问题时可以介绍这个频道。'
       };
     });
   };
