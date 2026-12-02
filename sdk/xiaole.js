@@ -156,14 +156,6 @@
     return list;
   }
 
-  // 工作室自己的域：leleleling.site 及其任意子域。
-  // 白名单接口本身也是跨域的，新子域（比如 cleaner）第一次上线时
-  // 后端可能还没放行，拉不到名单就会被误判成"不是官方域名"。
-  function isOwnDomain(host) {
-    var root = normalizeHost(NS.config.trustedRoot || 'leleleling.site');
-    return host === root || host.slice(-(root.length + 1)) === '.' + root;
-  }
-
   function checkDomain() {
     var host = normalizeHost(window.location.hostname);
 
@@ -174,23 +166,19 @@
       })
       .then(function (text) {
         var domains = parseDomains(text);
+        if (!domains.length) return false;
         var hit = domains.some(function (rule) {
           return hostMatches(host, rule);
         });
-        if (hit) return true;
-        // 名单里没有，但确实是工作室自己的子域 → 放行（真正的权限在后端 CORS）
-        if (NS.config.trustOwnSubdomains !== false && isOwnDomain(host)) {
-          console.warn('[xiaole] ' + host + ' 不在白名单里，但属于工作室子域，已放行；' +
-                       '建议在后端 domains.js 里加 "*.leleleling.site"');
-          return true;
+        if (!hit && window.console) {
+          console.warn('[xiaole] ' + host + ' 不在后端白名单里，已拦截（后端 domains.js 需要加这条域名）');
         }
-        return false;
+        return hit;
       })
       .catch(function () {
-        // 白名单拉不到（多半是新子域还没被后端 CORS 放行）→ 自己的域先放行，其余降级
-        if (NS.config.trustOwnSubdomains !== false && isOwnDomain(host)) {
-          console.warn('[xiaole] 域名白名单拉取失败，按工作室子域放行：' + host);
-          return true;
+        // 白名单文件拿不到（本地调试等）→ 不放行，由调用方决定降级
+        if (window.console) {
+          console.warn('[xiaole] 域名白名单拉取失败，本次按未授权处理');
         }
         return null;
       });
