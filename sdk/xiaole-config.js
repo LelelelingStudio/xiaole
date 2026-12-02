@@ -12,6 +12,8 @@
     baseUrl: 'https://xiaole.leleleling.site',          // 前端资源站（图层、音频、兜底图）
     apiBase: 'https://back-xiaole.leleleling.site',     // 后端接口地址
     domainsUrl: 'https://back-xiaole.leleleling.site/domains.js', // 域名白名单
+    trustedRoot: 'leleleling.site',            // 自己的根域：其子域默认放行（真正的权限在后端 CORS）
+    trustOwnSubdomains: true,                  // 关掉它就只认白名单接口的返回
     presetsBase: 'https://xiaole.leleleling.site/presets/',       // 产品专属提示词目录
 
     // ===== 基础系统提示词（固定，所有产品共用）=====
