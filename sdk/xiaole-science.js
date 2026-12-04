@@ -137,7 +137,9 @@
 
   S.detect = function (text) {
     var s = String(text || '');
-    if (!/(了了了科学|lelele science|科普|频道|视频|youtube|油管|短片|shorts|video|channel)/i.test(s)) return false;
+    // "最新一期""上一期""更新了吗"这类没带"视频"两个字，但问的就是片单，也要读
+    var vague = /(最新|最近|上一?期|哪一期|哪期|几期|更新|新视频|片单|分集|讲过什|有什么片|看过什)/.test(s);
+    if (!/(了了了科学|lelele science|科普|频道|视频|youtube|油管|短片|shorts|video|channel)/i.test(s) && !vague) return false;
     // 排除"生图/画图"这类：用户要图不要视频
     if (/(画|生成图片|配图|海报|logo)/i.test(s) && !/(视频|频道|科普)/i.test(s)) return false;
     return true;
