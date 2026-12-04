@@ -203,7 +203,7 @@
   Chat.send = function (text, handlers) {
     handlers = handlers || {};
     text = String(text || '').trim();
-    if (!text) return Promise.resolve('');
+    if (!text && !handlers.noUserMessage) return Promise.resolve('');
     if (Chat.session.busy) return Promise.resolve('');
 
     if (!Chat.session.systemPrompt) {
@@ -221,9 +221,12 @@
       return Promise.resolve('');
     }
 
-    Chat.session.messages.push({ role: 'user', content: text });
-    trimMessages();
-    Chat.saveHistory();
+    // noUserMessage：用于「读了文档之后接着答」——不新增用户消息，只把上下文临时挂在最后一条 user 上
+    if (!handlers.noUserMessage) {
+      Chat.session.messages.push({ role: 'user', content: text });
+      trimMessages();
+      Chat.saveHistory();
+    }
 
     Chat.session.busy = true;
     Chat.session.aborted = false;

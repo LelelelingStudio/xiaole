@@ -39,6 +39,23 @@
 
 ---
 
+## 1.1 站点上下文与按需读文档（`data-site-docs`）
+
+每轮请求会附带一小段「当前页面」：页面标题、完整 URL（只保留 `id / lang / game / q / tag / category / author / sort / page` 这些安全参数）、解析出的对象（`game id=30`、`author id=3`…）。
+
+模型需要细节时写一行标记，SDK 直接取资料并把答案续上，不弹确认、不进历史：
+
+| 标记 | 作用 |
+|---|---|
+| `[[read:game 30]]` | 读宿主 `game/data/30.json` |
+| `[[read:author 3]]` | 读 `authors/data/3.json` |
+| `[[read:list]]` | 读 `main_game_data.json`（前 80 条精简） |
+| `[[read:site-rules]]` / `[[read:data-map]]` / `[[read:pages]]` | 读 `kb/game/*.json` 里的说明文档 |
+
+参数：`data-site-docs="off"` 关闭；`data-site-docs-max="2"` 控制最多自动续答轮数（0–4，默认 2）；`window.XIAOLE_SITE = { base, docsBase, maxRounds }` 可覆盖路径。
+
+---
+
 ## 2. 提示词拼装规则
 
 ```

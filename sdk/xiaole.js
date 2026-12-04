@@ -38,6 +38,8 @@
   var productOverride = script ? script.getAttribute('data-product') : null;          // kb 里的产品 id
   var selectOverride = script ? script.getAttribute('data-xiaole-select') : null;       // off 关掉划词提问
   // 语言：宿主可显式指定 data-lang="en|zh"；不写则 i18n 自己按 URL / localStorage / 页面 lang 判断
+  var siteDocsOverride = script ? script.getAttribute('data-site-docs') : null; // off 关掉按需读取
+  var siteDocsMax = script ? script.getAttribute('data-site-docs-max') : null;
   var langOverride = script ? script.getAttribute('data-lang') : null;
   window.__XL_HOST_LANG = langOverride || '';
   // 是否跑在小了自己的站点上：只有自家页面才允许改 document.title / meta description
@@ -54,6 +56,7 @@
     'xiaole-image.js',
     'xiaole-perceive.js',
     'xiaole-kb.js',
+    'xiaole-site.js',
     'xiaole-freeapi.js',
     'xiaole-tools.js',
     'xiaole-memory.js',
@@ -65,7 +68,7 @@
     'xiaole-extras.js'
   ];
 
-  var VERSION = '20261204a';
+  var VERSION = '20261204b';
 
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;
@@ -274,6 +277,19 @@
     } else {
       NS.config.character.anchor = 'right';
       if (document.body) document.body.classList.remove('xl-anchor-left');
+    }
+
+    // 站点上下文：是否允许按需读取站内文档
+    if (siteDocsOverride === 'off') {
+      NS.config.site = NS.config.site || {};
+      NS.config.site.enabled = false;
+    }
+    if (siteDocsMax) {
+      var mr = parseInt(siteDocsMax, 10);
+      if (mr >= 0 && mr <= 4) {
+        NS.config.site = NS.config.site || {};
+        NS.config.site.maxRounds = mr;
+      }
     }
 
     // 当前站点对应的产品档案：data-product 优先，其次用 preset 同名（read/game…）兜底

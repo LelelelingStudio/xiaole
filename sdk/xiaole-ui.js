@@ -598,6 +598,8 @@
       .replace(/\[\[call[:：]?[^\]]*$/i, '')
       .replace(/\[\[call[:：][^\]]*\]\]/gi, '')
       .replace(/\[\[kb[:：]?[^\]]*$/i, '')
+      .replace(/\[\[read[:：][^\]]*\]\]/gi, '')
+      .replace(/\[\[read[:：]?[^\]]*$/i, '')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
@@ -960,6 +962,52 @@
     renderAttach();
   }
 
+  /* ================= 按需读站点文档（只读，不弹确认） ================= */
+
+  /**
+   * 模型写了 [[read:game 30]] 这类标记：SDK 取回数据后原地把答案续上。
+   * 最多读轮数由 SDK 的 site.maxRounds 控制（默认 2），防止无限循环。
+   */
+  function continueWithDocs(reads, convId, question, round) {
+    if (!NS.site || !NS.site.buildContext) return false;
+    var max = NS.site.remaining ? NS.site.remaining() : 2;
+    if (round >= max) return false;
+
+    var bubble = null;
+    NS.site.buildContext(reads).then(function (ctx) {
+      if (!ctx) return;
+      bubble = addMessage('assistant', '', {});
+      Chat.send('', {
+        noUserMessage: true,
+        context: ctx,
+        onReasoning: function (piece) {
+          if (bubble) bubble.pushThink(piece);
+        },
+        onDelta: function (piece, done) {
+          if (!bubble) bubble = addMessage('assistant', '', {});
+          if (piece) bubble.push(piece);
+          if (done) bubble.finish();
+        },
+        onDone: function (full) {
+          if (bubble) bubble.finish();
+          var parsed = NS.site.parse(full || '');
+          var clean = U.scrub(parsed.text || '');
+          if (clean) {
+            U.convs.append({ role: 'assistant', content: clean, type: 'text' }, convId);
+            if (NS.character && NS.character.react) NS.character.react('happy');
+          }
+          if (parsed.reads.length && continueWithDocs(parsed.reads, convId, question, round + 1)) return;
+          UI.hideTip();
+        },
+        onError: function () {
+          if (bubble) bubble.finish();
+          UI.hideTip();
+        }
+      });
+    });
+    return true;
+  }
+
   /* ================= 发送 ================= */
 
   function submit() {
@@ -1004,6 +1052,11 @@
     var ctxParts = [];
     var pctx = NS.perceive ? NS.perceive.context(text) : '';
     if (pctx) ctxParts.push(pctx);
+    // 当前页面 + 可读文档清单（很短，不含正文）
+    if (NS.site && NS.site.context) {
+      var sctx = NS.site.context();
+      if (sctx) ctxParts.push(sctx);
+    }
 
     var go = function (kbCtx) {
     if (kbCtx) ctxParts.push(kbCtx);
@@ -1039,6 +1092,11 @@
         var kbs = U.extractKb(draw.text || '');
         draw.text = kbs.text;
         if (NS.kb) NS.kb.prefetch(kbs.ids);
+        var siteReads = { text: draw.text, reads: [] };
+        if (NS.site && NS.site.parse) {
+          siteReads = NS.site.parse(draw.text);
+          draw.text = siteReads.text;
+        }
         var calls = NS.tools ? NS.tools.parse(draw.text) : { text: draw.text, calls: [] };
         draw.text = calls.text;
         var mem = NS.memory ? NS.memory.parse(draw.text) : { text: draw.text, saved: [] };
@@ -1086,6 +1144,10 @@
           var host = assistant.wrap.querySelector('.xl-msg-body');
           calls.calls.forEach(function (c) { NS.tools.card(host, c); });
           scrollToBottom();
+        }
+        // 只读文档：自己取回来续答，不打扰用户
+        if (siteReads.reads.length && continueWithDocs(siteReads.reads, sendConvId, text, 0)) {
+          return;
         }
         UI.hideTip();
       },

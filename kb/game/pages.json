@@ -1,0 +1,5 @@
+{
+  "id": "pages",
+  "title": "页面与 URL 参数",
+  "detail": "页面清单：\n/ 或 /index.html：首页，游戏列表与推荐，参数 lang=zh|en。\n/game.html?id=N：游戏详情页，参数 id 是游戏 id。\n/play.html?id=N：游戏播放器（玩家进游戏后没有你）。\n/share.html?id=N：成绩分享页。\n/author.html?id=N：作者主页，参数 id 是作者 id。\n/mycollection.html：我的收藏。\n/lgstore.html：积分商店。\n/submit.html：投稿。\n/user-login.html：玩家登录；/login.html：开发者登录；/dashboard.html：开发者后台（需登录）。\n/about.html、/docs.html、/developer_docs.html：关于与文档。\n规则页 /game_rules.html 等。\n参数 lang=en 表示英文界面。"
+}
