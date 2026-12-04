@@ -1107,7 +1107,8 @@
           U.emit('memory', { saved: mem.saved });
         }
         if (NS.perceive) NS.perceive.draw(point.ids);
-        if (draw.text) U.convs.append({ role: 'assistant', content: draw.text, type: 'text' }, sendConvId);
+        var hadReads = !!(siteReads && siteReads.reads && siteReads.reads.length);
+        if (draw.text && !hadReads) U.convs.append({ role: 'assistant', content: draw.text, type: 'text' }, sendConvId);
         if (NS.character && NS.character.react) NS.character.react('happy');
         UI.autoTitle(sendConvId, text, draw.text);
         if (draw.prompts.length) submitImage(draw.prompts[0], { quiet: true });
@@ -1145,6 +1146,13 @@
           scrollToBottom();
         }
         // 只读文档：自己取回来续答，不打扰用户
+        if (siteReads.reads.length) {
+          // 模型先猜了一段再来要资料：把这段藏掉，只留读取后的真实结果
+          try {
+            var lastMsg = listEl ? listEl.lastElementChild : null;
+            if (lastMsg && lastMsg.style) lastMsg.style.display = 'none';
+          } catch (e) {}
+        }
         if (siteReads.reads.length && continueWithDocs(siteReads.reads, sendConvId, text, 0)) {
           return;
         }
