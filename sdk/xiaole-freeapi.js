@@ -507,7 +507,30 @@
     var key = 'vid:' + id;
     var hit = cGet(key, 12 * 3600 * 1000);
     if (hit) return Promise.resolve(hit);
-    return jget('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&format=json', 6000)
+    // 1) 科普站自己的实时数据里就有这条的标题，优先用（不用跨到第三方）
+    var sci = NS.science && NS.science.byYt ? NS.science.byYt(id) : null;
+    if (sci && sci.title) {
+      var local = { id: id, ok: true, title: sci.title, author: T('yt.fallbackAuthor') };
+      cSet(key, local);
+      return Promise.resolve(local);
+    }
+    // 2) noembed 带 CORS，能直接读；YouTube 官方 oembed 在浏览器里通常被跨域挡住，放最后
+    return jget('https://noembed.com/embed?url=https://www.youtube.com/watch?v=' + encodeURIComponent(id), 6000)
+      .then(function (d) {
+        if (!d || !d.title) throw new Error('no title');
+        var out = { id: id, ok: true, title: d.title, author: d.author_name || '' };
+        cSet(key, out);
+        return out;
+      })
+      .catch(function () { return null; })
+      .then(function (got) {
+        if (got) return got;
+        return jget('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&format=json', 6000).then(function (d) {
+          var out = { id: id, ok: true, title: d.title || '', author: d.author_name || '' };
+          cSet(key, out);
+          return out;
+        });
+      })
       .then(function (d) {
         var out = { id: id, ok: true, title: d.title || '', author: d.author_name || '' };
         cSet(key, out);

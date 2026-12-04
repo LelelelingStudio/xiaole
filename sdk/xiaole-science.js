@@ -56,6 +56,9 @@
 
   var en = function () { return !!(I && I.en); };
 
+  // ytId -> {title, date}：视频卡要标题时先来这里查，不用再去第三方接口
+  var BY_YT = {};
+
   function titleOf(v) {
     return en() ? (v.title_en || v.title_zh || '') : (v.title_zh || v.title_en || '');
   }
@@ -109,12 +112,25 @@
         seen[key] = 1;
         out.push(v);
       }
-      return Promise.all(out.map(function (v) {
+      return Promise.all(all.map(function (v) {
         return jget(DETAIL_BASE + encodeURIComponent(v.id) + '.json', 8000)
           .then(function (d) { return { v: v, d: d, yt: ytIdFrom(d) }; })
           .catch(function () { return { v: v, d: null, yt: '' }; });
-      }));
+      })).then(function (allItems) {
+        // 顺手把全站视频的 YouTube ID → 标题记下来，视频卡就不用再问 YouTube 要标题了
+        allItems.forEach(function (it) {
+          if (it.yt) BY_YT[it.yt] = { title: titleOf(it.v), date: it.v.date || '', id: it.v.id };
+        });
+        var byId = {};
+        allItems.forEach(function (it) { byId[it.v.id] = it; });
+        return out.map(function (v) { return byId[v.id] || { v: v, d: null, yt: '' }; });
+      });
     });
+  };
+
+  /** 给视频卡用：按 YouTube ID 查标题（标题来自官网数据，不是猜的） */
+  S.byYt = function (ytId) {
+    return BY_YT[String(ytId || '')] || null;
   };
 
   /* ================= 意图识别 ================= */
