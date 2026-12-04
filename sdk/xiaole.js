@@ -57,6 +57,7 @@
     'xiaole-perceive.js',
     'xiaole-kb.js',
     'xiaole-site.js',
+    'xiaole-science.js',
     'xiaole-freeapi.js',
     'xiaole-tools.js',
     'xiaole-memory.js',
@@ -68,7 +69,7 @@
     'xiaole-extras.js'
   ];
 
-  var VERSION = '20261204g';
+  var VERSION = '20261204h';
 
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;

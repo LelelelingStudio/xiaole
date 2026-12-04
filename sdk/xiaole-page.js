@@ -806,8 +806,12 @@
     var rankOn = !!(NS.freeapi && NS.freeapi.detectGameRank && NS.freeapi.detectGameRank(text));
     var rankP = rankOn ? NS.freeapi.gameRanking().catch(function () { return null; }) : Promise.resolve(null);
 
-    // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文（榜单已有实时数据，不重复抓）
-    var siteUrl = (!rankOn && NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
+    // 了了了科学：直接读官网公开数据，视频更新了立刻能看到，不靠知识库里的旧清单
+    var sciOn = !!(NS.science && NS.science.detect && NS.science.detect(text));
+    var sciP = sciOn ? NS.science.brief().catch(function () { return null; }) : Promise.resolve(null);
+
+    // 工作室官网实时详情：用户问某个产品的具体内容时，先抓官网正文（榜单/科普已有实时数据，不重复抓）
+    var siteUrl = (!rankOn && !sciOn && NS.freeapi && NS.freeapi.detectSite) ? NS.freeapi.detectSite(text) : null;
     // 最多等 3 秒：官网抓不通就先用知识库回答，不让用户干等
     var siteP = siteUrl
       ? Promise.race([
@@ -832,6 +836,12 @@
       if (rankRes && rankRes.ok) {
         ctxParts.push(rankRes.context);
         if (U.convs.currentId() === sendConvId) renderDataCard(rankRes, sendConvId);
+      }
+      return sciP;
+    }).then(function (sciRes) {
+      if (sciRes && sciRes.ok) {
+        ctxParts.push(sciRes.context);
+        if (U.convs.currentId() === sendConvId) renderDataCard(sciRes, sendConvId);
       }
     Chat.send(text, {
       context: ctxParts.join('\n\n'),
@@ -1182,7 +1192,12 @@
     try { qs = new URLSearchParams(location.search); } catch (e) {}
     var script = document.querySelector('script[src*="xiaole-page"]');
     var preset = (qs.get && qs.get('preset')) || (script && script.getAttribute('data-preset')) || C.state.preset || 'default';
-    var product = (qs.get && qs.get('product')) || (script && script.getAttribute('data-product')) || preset;
+    // ?product= 是"嵌入到别的产品页"时用的；在小了自己的首页上用它会让小了以为自己是 TimePin，
+    // 所以整页（index.html 或 /）忽略 url 的 product，只认脚本属性或预设；demo-host 之类不受影响。
+    var isOwnPage = /^\/(index\.html)?$/i.test(location.pathname || '/');
+    var urlProduct = (qs.get && qs.get('product')) || '';
+    if (isOwnPage) urlProduct = '';
+    var product = urlProduct || (script && script.getAttribute('data-product')) || preset;
     C.state.preset = preset;
 
     // 预设文件目录跟随脚本站点，本地联调也能读到仓库里的 presets/
