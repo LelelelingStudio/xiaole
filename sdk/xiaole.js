@@ -97,7 +97,7 @@
     var seq = Promise.resolve();
     MODULES.forEach(function (name) {
       seq = seq.then(function () {
-        return loadScript(baseUrl + '/sdk/' + name + '?v=20261130l');
+        return loadScript(baseUrl + '/sdk/' + name + '?v=' + VERSION);
       });
     });
     return seq;
