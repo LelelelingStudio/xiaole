@@ -37,6 +37,8 @@
       '<button class="xlp-side-new" id="xlp-new">' + T('page.newConv') + '</button>' +
       '</div>' +
       '<div class="xlp-conv-list" id="xlp-conv-list"></div>' +
+      '<a class="xlp-side-promo" id="xlp-promo-pages" href="https://pages.leleleling.site?ref=xiaole"' +
+      ' target="_blank" rel="noopener">' + T('page.pagesPromo') + ' →</a>' +
       '<div class="xlp-side-foot">' + T('page.sidebarFoot') + '</div>' +
       '</aside>' +
 

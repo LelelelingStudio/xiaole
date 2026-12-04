@@ -144,6 +144,24 @@ body::before {
   line-height: 1.7;
 }
 
+.xlp-side-promo {
+  display: block;
+  margin: 0 16px 4px;
+  padding: 7px 10px;
+  border: 1px dashed #e2e9f7;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #96a3bd;
+  text-decoration: none;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+.xlp-side-promo:hover {
+  color: #4a6ba8;
+  border-color: #cfdcf5;
+  background: #f6f9ff;
+}
+
 .xlp-side-foot {
   padding: 10px 16px 14px;
   font-size: 10px;
