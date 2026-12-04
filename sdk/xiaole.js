@@ -340,10 +340,17 @@
         // 预设跟随脚本所在站点，本地联调也能读本仓库的 presets/
         NS.config.presetsBase = baseUrl.replace(/\/$/, '') + '/presets/';
         // 后端地址覆盖：data-api（宿主调试）或页面 URL 上的 ?xl_api=（本地联调）
+        // 安全修复（2026-12）：xl_api 只在 localhost / 127.0.0.1 下生效，
+        // 线上忽略，避免 ?xl_api=https://攻击者服务器 把整段对话导出。
+        var isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(
+          window.location.hostname
+        );
         var urlApi = '';
-        try {
-          urlApi = new URLSearchParams(window.location.search).get('xl_api') || '';
-        } catch (e) { urlApi = ''; }
+        if (isLocalHost) {
+          try {
+            urlApi = new URLSearchParams(window.location.search).get('xl_api') || '';
+          } catch (e) { urlApi = ''; }
+        }
         if (urlApi) NS.config.apiBase = urlApi;
         else if (apiOverride) NS.config.apiBase = apiOverride;
         if (sizeOverride) {
@@ -352,7 +359,8 @@
         }
 
         // 允许宿主 / 本地调试强制放行
-        var forced = script && script.getAttribute('data-allow-all') === 'true';
+        // data-allow-all 同样只对本地调试有效，线上不允许页面自行放行
+        var forced = isLocalHost && script && script.getAttribute('data-allow-all') === 'true';
         var isLocal = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(
           window.location.hostname
         );
