@@ -505,15 +505,15 @@
     id = String(id || '').trim();
     if (!id) return Promise.resolve(null);
     var key = 'vid:' + id;
-    var hit = cGet(key, 12 * 3600 * 1000);
-    if (hit) return Promise.resolve(hit);
-    // 1) 科普站自己的实时数据里就有这条的标题，优先用（不用跨到第三方）
+    // 科普站自己的数据里就有这条的标题，排在最前（比缓存、比第三方都准）
     var sci = NS.science && NS.science.byYt ? NS.science.byYt(id) : null;
     if (sci && sci.title) {
       var local = { id: id, ok: true, title: sci.title, author: T('yt.fallbackAuthor') };
       cSet(key, local);
       return Promise.resolve(local);
     }
+    var hit = cGet(key, 12 * 3600 * 1000);
+    if (hit && hit.title) return Promise.resolve(hit);
     // 2) noembed 带 CORS，能直接读；YouTube 官方 oembed 在浏览器里通常被跨域挡住，放最后
     return jget('https://noembed.com/embed?url=https://www.youtube.com/watch?v=' + encodeURIComponent(id), 6000)
       .then(function (d) {
@@ -537,9 +537,8 @@
         return out;
       })
       .catch(function () {
-        var out = { id: id, ok: false, title: '', author: '' };
-        cSet(key, out);
-        return out;
+        // 失败不写缓存：接口偶尔抽一下，别让一张空白卡挂 12 小时
+        return { id: id, ok: false, title: '', author: '' };
       });
   };
 
