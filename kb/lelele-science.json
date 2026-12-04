@@ -1,23 +1,114 @@
 {
   "id": "lelele-science",
   "name": "了了了科学 Lelele Science",
-  "site": "https://www.youtube.com/@LeleleScience",
+  "site": "https://science.leleleling.site/",
+  "youtube": "https://www.youtube.com/@LeleleScience",
   "aliases": [
     "了了了科学",
     "lelele science",
     "lelelescience",
+    "science.leleleling",
+    "科普站",
+    "科普网站",
+    "科学网站",
     "youtube",
     "油管",
     "科普频道",
-    "视频频道"
+    "视频频道",
+    "你们的视频",
+    "我们的视频",
+    "视频",
+    "频道",
+    "channel",
+    "youtube channel",
+    "our videos",
+    "your videos",
+    "video",
+    "videos",
+    "science channel"
   ],
-  "brief": "了了了岭工作室的科普频道（YouTube）",
-  "detail": "了了了科学（Lelele Science）是了了了岭工作室的科普频道。\n\n· 频道主页：https://www.youtube.com/@LeleleScience\n· 定位：用动画讲 AI、数学和科学里那些反直觉、容易被误解的问题；面向中文观众，力求把复杂概念讲清楚。\n· 现有视频：《AI 开始研究数学家的难题了？》 https://www.youtube.com/watch?v=WlydXS5E8w0\n· 回答用户“你们的视频/频道”时：先一句话说明频道定位，再列 1–2 个代表作，并在回复末尾单独输出 [[yt:WlydXS5E8w0]] 让界面内嵌视频卡。\n· 如果用户所在网络打不开 YouTube，就只给标题和链接，不要假装能播放。\n· 网站（leleleling.site 下的科普站）之后会上线，现在还没有正式地址，不要编造网址。",
+  "brief": "了了了岭工作室的科普频道（官网 + YouTube）",
+  "detail": "了了了科学（Lelele Science）是了了了岭工作室的科普频道，横屏长视频讲原理、竖屏 Shorts 抓瞬间。\n\n· 官网：https://science.leleleling.site/ ｜ 长视频 https://science.leleleling.site/long.html ｜ Shorts https://science.leleleling.site/shorts.html\n· YouTube：https://www.youtube.com/@LeleleScience\n· 定位：科学、技术与自然里那些「原来是这样」的时刻；一集只把一个概念讲透，中英双语各一版。\n· 已上线 2 期（每期 中/英 × 长/短 共 4 条）：\n  1. 第 1 期《AI 开始研究数学家的难题了？》（3:16，2026-11-25）— AI 参与数学研究\n  2. 第 2 期《GitHub 是什么？不只是程序员的代码网站》（3:28，2026-12-01）— Git 与 GitHub 的区别、快照与分支\n· 回答用户\"你们的视频/频道/官网\"时：先一句话说定位，给官网 https://science.leleleling.site/ ，需要看片再给 YouTube 链接；\n  在回复末尾单独输出 [[yt:视频ID]] 让界面内嵌视频卡（最多两个，优先中文长视频）。\n· 用户要\"哪一期/最新一期/讲 GitHub 的那期\"时，按上面的清单如实回答，不要编造第三期或未上线的选题。\n· 不要把频道说成\"还在筹备\"或\"网站还没上线\"——官网已经上线。\n",
   "videos": [
     {
       "id": "WlydXS5E8w0",
       "title": "AI 开始研究数学家的难题了？",
+      "lang": "zh",
+      "type": "long",
+      "duration": "3:16",
+      "date": "2026-11-25",
+      "series": "ep01",
       "url": "https://www.youtube.com/watch?v=WlydXS5E8w0"
+    },
+    {
+      "id": "6slXON6Npcs",
+      "title": "AI 开始研究数学家的难题了？（竖版节选）",
+      "lang": "zh",
+      "type": "short",
+      "duration": "2:46",
+      "date": "2026-11-25",
+      "series": "sh",
+      "url": "https://www.youtube.com/watch?v=6slXON6Npcs"
+    },
+    {
+      "id": "zAaN5yZgNFA",
+      "title": "Can AI Really Do Math Research?",
+      "lang": "en",
+      "type": "long",
+      "duration": "3:16",
+      "date": "2026-11-25",
+      "series": "ep01",
+      "url": "https://www.youtube.com/watch?v=zAaN5yZgNFA"
+    },
+    {
+      "id": "M6tbHT1dNM0",
+      "title": "Can AI Really Do Math Research? (Shorts)",
+      "lang": "en",
+      "type": "short",
+      "duration": "2:46",
+      "date": "2026-11-25",
+      "series": "sh",
+      "url": "https://www.youtube.com/watch?v=M6tbHT1dNM0"
+    },
+    {
+      "id": "-apXEhDHb9U",
+      "title": "GitHub 是什么？不只是程序员的代码网站",
+      "lang": "zh",
+      "type": "long",
+      "duration": "3:28",
+      "date": "2026-12-01",
+      "series": "ep02",
+      "url": "https://www.youtube.com/watch?v=-apXEhDHb9U"
+    },
+    {
+      "id": "U-KExCbyPWA",
+      "title": "Git 和 GitHub 的区别，53 秒讲清楚",
+      "lang": "zh",
+      "type": "short",
+      "duration": "0:53",
+      "date": "2026-12-01",
+      "series": "sh",
+      "url": "https://www.youtube.com/watch?v=U-KExCbyPWA"
+    },
+    {
+      "id": "rS2bM878pgg",
+      "title": "What Is GitHub, Really? It Is Not Just a Code Site for Programmers",
+      "lang": "en",
+      "type": "long",
+      "duration": "3:28",
+      "date": "2026-12-01",
+      "series": "ep02",
+      "url": "https://www.youtube.com/watch?v=rS2bM878pgg"
+    },
+    {
+      "id": "suFylLjW9po",
+      "title": "Git vs GitHub in 45 Seconds",
+      "lang": "en",
+      "type": "short",
+      "duration": "0:43",
+      "date": "2026-12-01",
+      "series": "sh",
+      "url": "https://www.youtube.com/watch?v=suFylLjW9po"
     }
   ]
 }

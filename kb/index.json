@@ -67,17 +67,6 @@
       ]
     },
     {
-      "id": "xiaole",
-      "name": "小了 SDK",
-      "site": "https://xiaole.leleleling.site",
-      "aliases": [
-        "小了",
-        "xiaole",
-        "sdk",
-        "助手组件"
-      ]
-    },
-    {
       "id": "chess",
       "name": "Lelele Chess 国际象棋",
       "site": "https://chess.leleleling.site",
@@ -127,12 +116,16 @@
     },
     {
       "id": "lelele-science",
-      "name": "了了了科学 Lelele Science（YouTube 频道）",
-      "site": "https://www.youtube.com/@LeleleScience",
+      "name": "了了了科学 Lelele Science（官网 + YouTube）",
+      "site": "https://science.leleleling.site/",
       "aliases": [
         "了了了科学",
         "lelele science",
         "lelelescience",
+        "science.leleleling",
+        "科普站",
+        "科普网站",
+        "科学网站",
         "youtube",
         "油管",
         "科普频道",
@@ -170,12 +163,12 @@
     "timepin-tools.leleleling.site": "timepin",
     "lsfp.leleleling.site": "lsfp",
     "search.leleleling.site": "search",
-    "xiaole.leleleling.site": "xiaole",
     "chess.leleleling.site": "chess",
     "transferassistant.leleleling.site": "transfer",
     "bibletree.leleleling.site": "bibletree",
     "photoedits.leleleling.site": "photoedits",
     "sudoku.leleleling.site": "sudoku",
-    "cleaner.leleleling.site": "cleaner"
+    "cleaner.leleleling.site": "cleaner",
+    "science.leleleling.site": "lelele-science"
   }
 }

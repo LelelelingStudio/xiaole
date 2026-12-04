@@ -504,12 +504,15 @@
     return API.probeYouTube().then(function (y) {
       return {
         ok: true, tool: 'yt', title: T('yt.title'),
-        rows: [{ k: y.title || T('yt.fallbackTitle'), v: '@LeleleScience' }],
-        site: 'https://www.youtube.com/@LeleleScience', siteName: 'YouTube',
+        rows: [
+          { k: y.title || T('yt.fallbackTitle'), v: '@LeleleScience' },
+          { k: (I && I.en) ? 'Website' : '官网', v: 'science.leleleling.site' }
+        ],
+        site: 'https://science.leleleling.site/', siteName: (I && I.en) ? 'Science site' : '科普官网',
         context: (I && I.en)
-          ? 'Studio science channel "Lelele Science": https://www.youtube.com/@LeleleScience — video "' + (y.title || T('yt.fallbackTitle')) + '" https://www.youtube.com/watch?v=' + YT_ID + '. Introduce this channel when asked about videos.'
-          : '工作室的科普频道「了了了科学 Lelele Science」：https://www.youtube.com/@LeleleScience ，' +
-            '视频《AI 开始研究数学家的难题了？》https://www.youtube.com/watch?v=' + YT_ID + ' 。回答视频相关问题时可以介绍这个频道。'
+          ? 'Studio science channel "Lelele Science": website https://science.leleleling.site/ · YouTube https://www.youtube.com/@LeleleScience — videos include "' + (y.title || T('yt.fallbackTitle')) + '" and "What Is GitHub, Really?". Give the website link first, then YouTube.'
+          : '工作室的科普频道「了了了科学 Lelele Science」：官网 https://science.leleleling.site/ ，YouTube https://www.youtube.com/@LeleleScience 。' +
+            '已上线《AI 开始研究数学家的难题了？》和《GitHub 是什么？不只是程序员的代码网站》。回答时先给官网链接，再看片需求给 YouTube。'
       };
     });
   };
@@ -523,11 +526,12 @@
     { id: 'timepin', aliases: ['timepin', '时光扣', '任务管理'], url: 'https://timepin-tools.leleleling.site' },
     { id: 'lsfp', aliases: ['lsfp', '图片格式', '压缩'], url: 'https://lsfp.leleleling.site' },
     { id: 'search', aliases: ['了了了搜', 'lelele search', '聚合搜索'], url: 'https://search.leleleling.site' },
-    { id: 'transfer', aliases: ['了了了传输', 'lelele transfer', '传文件', 'p2p'], url: 'https://transfer.leleleling.site' },
+    { id: 'transfer', aliases: ['了了了传输', 'lelele transfer', '传文件', 'p2p'], url: 'https://transferassistant.leleleling.site' },
     { id: 'sudoku', aliases: ['数独', 'sudoku'], url: 'https://sudoku.leleleling.site' },
     { id: 'chess', aliases: ['lelele chess', '国际象棋', '下棋'], url: 'https://chess.leleleling.site' },
     { id: 'bibletree', aliases: ['bibletree', '圣经', '人物关系'], url: 'https://bibletree.leleleling.site' },
-    { id: 'photoedits', aliases: ['photoedits', '图像处理'], url: 'https://photoedits.leleleling.site' }
+    { id: 'cleaner', aliases: ['了了了清理', 'cleaner', '清理工具'], url: 'https://cleaner.leleleling.site' },
+    { id: 'science', aliases: ['了了了科学', 'lelele science', '科普', '视频', '频道'], url: 'https://science.leleleling.site' }
   ];
   var SITE_INTENT = /(详情|具体|怎么用|怎么玩|有什么|有哪些|排行|榜单|前[三1-9]|最新|更新|介绍|功能|价格|收费|好玩|推荐|官网|打开|地址)/;
 
