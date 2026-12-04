@@ -479,17 +479,42 @@
     'yt.intro': 'We run a science channel called Lelele Science, covering AI, math, and counter-intuitive ideas in science.'
   };
 
+  /**
+   * 语言判定优先级：
+   *   1. 宿主显式指定 <script src="…/xiaole.js" data-lang="en">
+   *   2. 页面地址 ?lang=en / ?lang=zh
+   *   3. 用户上次在小了里选过的语言（localStorage）
+   *   4. 宿主页面自身的语言（<html data-lang> / <html lang>），用于跟着站点切换
+   *   5. 默认中文
+   * 3 排在 4 前面是为了不改变老接入站点的行为：那些站点 html lang 恒为中文，
+   * 但用户可能已经用 ?lang=en 切过并存在 localStorage 里。
+   */
   function readLang() {
-    var lang = 'zh';
+    var lang = '';
     try {
-      var p = new URLSearchParams(location.search).get('lang');
-      if (p) lang = /^en/i.test(p) ? 'en' : 'zh';
-      else {
+      var forced = window.__XL_HOST_LANG || '';
+      if (/^en/i.test(forced)) lang = 'en';
+      else if (/^zh/i.test(forced)) lang = 'zh';
+    } catch (e) {}
+    try {
+      if (!lang) {
+        var p = new URLSearchParams(location.search).get('lang');
+        if (p) lang = /^en/i.test(p) ? 'en' : 'zh';
+      }
+      if (!lang) {
         var saved = localStorage.getItem('lelele-xiaole-lang');
         if (saved) lang = saved === 'en' ? 'en' : 'zh';
       }
     } catch (e) {}
-    return lang;
+    if (!lang) {
+      try {
+        var el = document.documentElement;
+        var hostLang = (el.getAttribute('data-lang') || el.getAttribute('lang') || '').toLowerCase();
+        if (/^en/.test(hostLang)) lang = 'en';
+        else if (/^zh/.test(hostLang)) lang = 'zh';
+      } catch (e) {}
+    }
+    return lang || 'zh';
   }
 
   var lang = readLang();
@@ -525,9 +550,11 @@
   });
 
   // 页面语言属性 + 标题
+  // 注意：只有跑在小了自己的站点上才动 document.title / meta，宿主页面一律不碰
   try {
-    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
-    if (lang === 'en') {
+    var ownSite = window.__XL_OWN_SITE !== false;
+    if (ownSite) document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    if (lang === 'en' && ownSite) {
       document.title = 'XiaoLe · Leleleling Studio AI assistant';
       var md = document.querySelector('meta[name="description"]');
       if (md) md.setAttribute('content', 'XiaoLe, the AI assistant of Leleleling Studio. Chat, generate images, and look things up.');

@@ -742,6 +742,15 @@
     right: 14px !important;
     bottom: 14px !important;
   }
+
+  /* 左下站位：手机上同样要贴左边。
+     上面的 right/bottom 用了 !important，会盖掉内联的 left，
+     所以这里必须用更高的特异性（body + class）把 right 让回去。 */
+  body.xl-anchor-left .xl-character {
+    right: auto !important;
+    left: 14px !important;
+    bottom: 14px !important;
+  }
 }
 
 /* ================= 生图面板 ================= */
@@ -1100,6 +1109,11 @@ body.xl-anchor-left .xl-cloud {
 }
 
 body.xl-anchor-left .xl-menu {
+  transform-origin: bottom left;
+}
+
+/* 角色本体的缩放/收起动画原点跟着站位走，否则左下角色会朝右下“缩” */
+body.xl-anchor-left .xl-character {
   transform-origin: bottom left;
 }
 

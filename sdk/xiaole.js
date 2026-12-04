@@ -37,6 +37,11 @@
   var perceiveOverride = script ? script.getAttribute('data-xiaole-perceive') : null; // summary / text / off
   var productOverride = script ? script.getAttribute('data-product') : null;          // kb 里的产品 id
   var selectOverride = script ? script.getAttribute('data-xiaole-select') : null;       // off 关掉划词提问
+  // 语言：宿主可显式指定 data-lang="en|zh"；不写则 i18n 自己按 URL / localStorage / 页面 lang 判断
+  var langOverride = script ? script.getAttribute('data-lang') : null;
+  window.__XL_HOST_LANG = langOverride || '';
+  // 是否跑在小了自己的站点上：只有自家页面才允许改 document.title / meta description
+  window.__XL_OWN_SITE = baseUrl.indexOf(window.location.origin) === 0;
 
   /* ================= 依赖加载 ================= */
 
@@ -60,7 +65,7 @@
     'xiaole-extras.js'
   ];
 
-  var VERSION = '20261130l';
+  var VERSION = '20261204a';
 
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;
