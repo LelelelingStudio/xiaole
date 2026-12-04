@@ -625,16 +625,31 @@
   function renderYtCard(id) {
     if (!id) return;
     var meta = (NS.freeapi && NS.freeapi._ytMeta) || {};
+    // 只有缓存的正是这条视频时才用它的标题，否则先留空再按 id 补，避免张冠李戴
+    var same = meta && meta.id === id;
     var wrap = U.el('div', 'xlp-msg xlp-msg-assistant xlp-yt-msg');
     wrap.innerHTML =
       '<div class="xlp-msg-avatar">' + T('common.assistant').charAt(0) + '</div>' +
       '<div class="xlp-msg-body"><div class="xlp-yt">' +
       '<button class="xlp-yt-poster" type="button" style="background-image:url(https://i.ytimg.com/vi/' + U.escape(id) + '/hqdefault.jpg)">' +
       '<span class="xlp-yt-play">▶</span></button>' +
-      '<div class="xlp-yt-meta"><b>' + U.escape(meta.title || T('yt.fallbackTitle')) + '</b>' +
-      '<span>' + U.escape(meta.author || T('yt.fallbackAuthor')) + '</span></div>' +
+      '<div class="xlp-yt-meta"><b>' + (same ? U.escape(meta.title || T('yt.fallbackTitle')) : '') + '</b>' +
+      '<span>' + U.escape((same && meta.author) || T('yt.fallbackAuthor')) + '</span></div>' +
       '<div class="xlp-yt-bar"><a href="https://www.youtube.com/watch?v=' + U.escape(id) + '" target="_blank" rel="noopener">' +
       T('yt.watch') + ' ↗</a></div></div></div>';
+    if (!same && NS.freeapi && NS.freeapi.probeVideo) {
+      NS.freeapi.probeVideo(id).then(function (v) {
+        var b = wrap.querySelector('.xlp-yt-meta b');
+        if (v && v.title) {
+          if (b) b.textContent = v.title;
+          var a = wrap.querySelector('.xlp-yt-meta span');
+          if (a && v.author) a.textContent = v.author;
+          return;
+        }
+        // 取不到标题时，只有确定是那条 AI 视频才用兜底标题，别的视频宁可留空也不张冠李戴
+        if (b && id === 'WlydXS5E8w0') b.textContent = T('yt.fallbackTitle');
+      });
+    }
     listEl.appendChild(wrap);
     var poster = wrap.querySelector('.xlp-yt-poster');
     if (poster) poster.addEventListener('click', function () {

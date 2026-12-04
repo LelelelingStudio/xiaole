@@ -500,6 +500,26 @@
       .catch(fallback);
   };
 
+  /** 单条视频的标题/作者：按 id 取 oembed，失败就返回空标题（不冒用别的视频信息） */
+  API.probeVideo = function (id) {
+    id = String(id || '').trim();
+    if (!id) return Promise.resolve(null);
+    var key = 'vid:' + id;
+    var hit = cGet(key, 12 * 3600 * 1000);
+    if (hit) return Promise.resolve(hit);
+    return jget('https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=' + encodeURIComponent(id) + '&format=json', 6000)
+      .then(function (d) {
+        var out = { id: id, ok: true, title: d.title || '', author: d.author_name || '' };
+        cSet(key, out);
+        return out;
+      })
+      .catch(function () {
+        var out = { id: id, ok: false, title: '', author: '' };
+        cSet(key, out);
+        return out;
+      });
+  };
+
   API.youtube = function () {
     return API.probeYouTube().then(function (y) {
       return {
