@@ -203,6 +203,31 @@
         return o.join('｜');
       });
     },
+    'rank': function () {
+      var api = 'https://analytics.leleleling.site/api/breakdown?site=1&cmp=1&limit=1000&dim=event&range=30d';
+      return Promise.all([fetchJSON(api), hostJSON('main_game_data.json')]).then(function (res) {
+        var ev = (res[0] && res[0].breakdowns && res[0].breakdowns.event) || [];
+        var arr = res[1] || [];
+        var byId = {};
+        var byName = {};
+        arr.forEach(function (g) {
+          byId[String(g.id)] = g.name_zh || g.name_en || ('id ' + g.id);
+          if (g.name_zh) byName[String(g.name_zh).toLowerCase()] = g.name_zh;
+          if (g.name_en) byName[String(g.name_en).toLowerCase()] = g.name_zh || g.name_en;
+        });
+        var list = ev.filter(function (x) { return /^play-game[_-]/.test(x.name || ''); })
+          .map(function (x) {
+            var key = String(x.name).replace(/^play-game[_-]/, '');
+            return { label: byId[key] || byName[key.toLowerCase()] || key, n: Number(x.value) || 0 };
+          })
+          .sort(function (a, b) { return b.n - a.n; })
+          .slice(0, 10);
+        if (!list.length) return '没有取到榜单数据。';
+        return '近 30 天游玩量前 ' + list.length + ' 名：\n' + list.map(function (x, i) {
+          return (i + 1) + '. ' + x.label + ' ' + x.n + ' 次';
+        }).join('\n') + '\n\n（数据来自站点统计，可直接引用，不要在此基础上另编数字。）';
+      });
+    },
     'list': function () {
       return hostJSON('main_game_data.json').then(function (arr) {
         var rows = (arr || []).slice(0, 80).map(function (g) {
@@ -210,8 +235,8 @@
             (g.category_zh ? ' ' + g.category_zh : '');
         });
         return '站内游戏共 ' + (arr || []).length + ' 款（id 名称 版本 分类）：\n' + rows.join('\n') +
-          '\n\n（这张表只有 id、名称、版本、分类，没有游玩量、排名、评分、推荐度。不要编造排行或热度；' +
-          '要说某款具体情况，请读 game <id>。）';
+          '\n\n（这张表只有 id、名称、版本、分类，没有游玩量或排名；要谈热门请读 rank，' +
+          '要说某款具体情况请读 game <id>。）';
       });
     }
   };
@@ -239,6 +264,7 @@
       { id: 'game', title: '某款游戏的数据', needId: true },
       { id: 'author', title: '某个作者', needId: true },
       { id: 'list', title: '全部游戏列表' },
+      { id: 'rank', title: '近 30 天游玩榜' },
       { id: 'site-rules', title: '站内回复规则' },
       { id: 'data-map', title: '数据都在哪' },
       { id: 'pages', title: '页面与参数' }
