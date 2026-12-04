@@ -209,7 +209,9 @@
           return g.id + ' ' + (g.name_zh || '') + (g.version ? ' ' + g.version : '') +
             (g.category_zh ? ' ' + g.category_zh : '');
         });
-        return '站内游戏共 ' + (arr || []).length + ' 款（id 名称 版本 分类）：\n' + rows.join('\n');
+        return '站内游戏共 ' + (arr || []).length + ' 款（id 名称 版本 分类）：\n' + rows.join('\n') +
+          '\n\n（这张表只有 id、名称、版本、分类，没有游玩量、排名、评分、推荐度。不要编造排行或热度；' +
+          '要说某款具体情况，请读 game <id>。）';
       });
     }
   };

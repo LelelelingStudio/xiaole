@@ -656,25 +656,24 @@
     var speed = Math.max(1, C.chat.typeSpeed || 3);
     var interval = Math.round(1000 / speed);
 
-    typing = {
-      el: content,
-      cursor: cursor,
-      timer: setInterval(function () {
-        if (queue.length > 0) {
-          var take = 1;
-          printed += queue.slice(0, take);
-          queue = queue.slice(take);
-          content.innerHTML = U.toHtml(uiText(printed)) + '<span class="xl-cursor"></span>';
-          scrollToBottom();
-        } else if (finished) {
-          clearInterval(typing.timer);
-          typing = null;
-          content.innerHTML = U.toHtml(uiText(printed));
-          sealThink();
-          scrollToBottom();
-        }
-      }, interval)
-    };
+    var self = null;
+    var timer = setInterval(function () {
+      if (queue.length > 0) {
+        var take = 1;
+        printed += queue.slice(0, take);
+        queue = queue.slice(take);
+        content.innerHTML = U.toHtml(uiText(printed)) + '<span class="xl-cursor"></span>';
+        scrollToBottom();
+      } else if (finished) {
+        clearInterval(timer);
+        if (typing === self) typing = null;
+        content.innerHTML = U.toHtml(uiText(printed));
+        sealThink();
+        scrollToBottom();
+      }
+    }, interval);
+    self = { el: content, cursor: cursor, timer: timer };
+    typing = self;
 
     return {
       wrap: wrap,
