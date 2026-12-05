@@ -95,7 +95,7 @@
     }
     if (/\/dashboard\.html$/i.test(path)) return { type: 'dashboard', id: 0, label: '开发者后台' };
     if (/\/submit\.html$/i.test(path)) return { type: 'submit', id: 0, label: '投稿页' };
-    if (/\/lgstore\.html$/i.test(path)) return { type: 'store', id: 0, label: '积分商店' };
+    if (/\/lgstore\.html$/i.test(path)) return { type: 'store', id: 0, label: '我的离线游戏' };
     if (/\/mycollection\.html$/i.test(path)) return { type: 'collection', id: 0, label: '我的收藏' };
     if (/\/user-login\.html$/i.test(path)) return { type: 'login', id: 0, label: '玩家登录' };
     if (/\/login\.html$/i.test(path)) return { type: 'login', id: 0, label: '开发者登录' };
