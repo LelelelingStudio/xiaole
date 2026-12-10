@@ -277,7 +277,7 @@ https://xiaole.leleleling.site/demo.html
 
 ## 13. 工作室知识库
 
-- `docs/LelelelingStudio-Knowledge-Base.md`：完整知识库（12 个在营产品 + 1 个历史入口；每个产品按「定位 / 场景 / 功能 / 技术与限制」分层；小了单列技术规范与开发注意）。所有数字标注为当前实现值。
+- 完整知识库（12 个在营产品 + 1 个科普频道；每个产品按「定位 / 场景 / 功能 / 技术与限制」分层）：**已迁至工作室文档库** `obsidian-docs/LelelelingStudio/lelele-ai/design/knowledge-base.md`，不在本仓库维护。
 - `kb/*.json`：按产品拆分的档案（`index.json` + 12 份），供 SDK 按需调取。
 - `presets/studio.json`：625 字的工作室背景预设，宿主机用 `<script ... data-preset="studio">` 即可使用。
 
