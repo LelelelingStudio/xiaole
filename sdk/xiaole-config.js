@@ -285,7 +285,9 @@
         // 挥手：手臂是独立图层，绕肩部旋转抬起（arm=抬臂层，body=去手身体，origin=肩部支点）
         wave: {
           girl: { pose: 'body_wave', arm: 'arm_wave', body: 'body_noarm', origin: '64.4% 41.2%' },
-          boy: { pose: 'body_wave', arm: 'arm_wave', body: 'body_noarm', origin: '62.8% 48.8%' }
+          // 男版 body_wave 原画缺了脖子和领口那块（下巴下方空一段，看着像脖子断了），
+          // body_wave_v2 = body_noarm 直接叠 arm_wave 合成的完整整帧，脖子和衣领都在。
+          boy: { pose: 'body_wave_v2', arm: 'arm_wave', body: 'body_noarm', origin: '62.8% 48.8%' }
         },
         waveDuration: 1600,
       },
