@@ -370,6 +370,38 @@
     }
   };
 
+  /* ===== 图片分享短码：已知来源前缀替换 + base64url 压缩（可逆，纯前端，无需后端）===== */
+  var PIC_PREFIX = [
+    ['a', 'https://platform-outputs.agnes-ai.space/images/t2i/'],
+    ['b', 'https://platform-outputs.agnes-ai.space/images/']
+  ];
+
+  function b64urlEncode(str) {
+    try {
+      var raw = btoa(unescape(encodeURIComponent(str)));
+      return raw.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    } catch (e) { return ''; }
+  }
+
+  // 生成 share-pic.html 短链接；from/back 可由宿主页面 window.XIAOLE_SHARE = {from, back} 提供
+  U.picShareUrl = function (url, from, back) {
+    var meta = (typeof window !== 'undefined' && window.XIAOLE_SHARE) || {};
+    from = from || meta.from || '';
+    back = back || meta.back || '';
+    var code = '';
+    for (var i = 0; i < PIC_PREFIX.length; i++) {
+      if (url.indexOf(PIC_PREFIX[i][1]) === 0) {
+        code = PIC_PREFIX[i][0] + b64urlEncode(url.slice(PIC_PREFIX[i][1].length));
+        break;
+      }
+    }
+    if (!code) code = 'z' + b64urlEncode(url);
+    var q = 'p=' + code;
+    if (from) q += '&f=' + b64urlEncode(from);
+    if (back) q += '&b=' + b64urlEncode(back);
+    return 'https://xiaole.leleleling.site/share-pic.html?' + q;
+  };
+
   U.codeFilename = function (lang) {
     var ext = CODE_EXT[String(lang || '').toLowerCase()] || 'txt';
     return 'xiaole-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '.' + ext;

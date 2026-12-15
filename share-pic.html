@@ -18,6 +18,7 @@
     max-width: min(92vw, 720px); width: 100%; text-align: center;
   }
   .card img { max-width: 100%; border-radius: 12px; display: block; margin: 0 auto; }
+  .title { font-size: 15px; font-weight: 600; color: #33415f; margin-bottom: 12px; }
   .bar { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
   .bar button, .bar a {
     height: 32px; padding: 0 16px; border-radius: 16px; border: 1px solid #e2eaf8;
@@ -26,37 +27,166 @@
   }
   .bar button:hover, .bar a:hover { background: #eef3ff; }
   .err { color: #8b98b4; padding: 40px 20px; font-size: 14px; }
+
+  /* 全屏查看模式（只铺满标签页内容区，不调设备全屏） */
+  body.view-full { background: #0d1117; padding: 0; }
+  body.view-full .card {
+    background: transparent; box-shadow: none; padding: 0; max-width: none; width: 100%;
+  }
+  body.view-full .title, body.view-full .bar { display: none; }
+  body.view-full img {
+    max-width: 100vw; max-height: 100vh; width: auto; height: auto;
+    border-radius: 0; margin: 0 auto;
+  }
+
+  /* 自定义右键菜单 */
+  #xlp-menu {
+    position: fixed; z-index: 99; min-width: 168px;
+    background: #fff; border-radius: 12px; padding: 6px;
+    box-shadow: 0 10px 34px rgba(40, 60, 110, .22);
+    border: 1px solid #e8eef9; display: none;
+  }
+  #xlp-menu.on { display: block; }
+  #xlp-menu button {
+    display: block; width: 100%; text-align: left;
+    background: none; border: none; border-radius: 8px;
+    padding: 9px 12px; font-size: 13.5px; color: #33415f;
+    font-family: inherit; cursor: pointer;
+  }
+  #xlp-menu button:hover { background: #eef3ff; }
 </style>
 </head>
 <body>
 <div class="card" id="card"><div class="err">图片地址缺失</div></div>
+
+<div id="xlp-menu"></div>
+
 <script>
-  (function () {
-    var p = new URLSearchParams(location.search);
-    var img = p.get('img') || '';
-    var card = document.getElementById('card');
-    if (!img) { card.innerHTML = '<div class="err">图片地址缺失，从分享链接打开即可查看。</div>'; return; }
-    // 允许本站与图片代理的相对/绝对地址，其它外链直接交给浏览器（跨域展示不受限）
-    var el = new Image();
-    el.alt = '分享的图片';
-    el.onload = function () {
-      card.innerHTML = '';
-      card.appendChild(el);
+(function () {
+  var PREFIX = [
+    ['a', 'https://platform-outputs.agnes-ai.space/images/t2i/'],
+    ['b', 'https://platform-outputs.agnes-ai.space/images/']
+  ];
+
+  function b64urlDecode(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    try { return decodeURIComponent(escape(atob(s))); } catch (e) { return ''; }
+  }
+
+  function decodePic(code) {
+    if (!code) return '';
+    var head = code.charAt(0);
+    if (head === 'z') return b64urlDecode(code.slice(1));
+    for (var i = 0; i < PREFIX.length; i++) {
+      if (PREFIX[i][0] === head) return PREFIX[i][1] + b64urlDecode(code.slice(1));
+    }
+    return '';
+  }
+
+  var p = new URLSearchParams(location.search);
+  var img = p.get('p') ? decodePic(p.get('p')) : (p.get('img') || ''); // 兼容旧 ?img= 直链
+  var from = p.get('f') ? b64urlDecode(p.get('f')) : '';
+  var back = p.get('b') ? b64urlDecode(p.get('b')) : '';
+  var full = p.get('view') === 'full';
+
+  document.title = from ? (from + ' · 小了分享') : '图片分享 · 小了';
+  if (full) document.body.classList.add('view-full');
+
+  var card = document.getElementById('card');
+  if (!img) {
+    card.innerHTML = '<div class="err">图片地址缺失，从分享链接打开即可查看。</div>';
+    return;
+  }
+
+  var el = new Image();
+  el.alt = '分享的图片';
+  el.onload = function () {
+    card.innerHTML = '';
+    if (!full) {
+      var title = document.createElement('div');
+      title.className = 'title';
+      title.textContent = from ? (from + ' 生成的图片') : '小了生成的图片';
+      card.appendChild(title);
+    }
+    card.appendChild(el);
+
+    if (!full) {
       var bar = document.createElement('div');
       bar.className = 'bar';
-      var dl = document.createElement('a');
-      dl.className = 'bar-dl';
-      dl.href = img;
-      dl.setAttribute('download', 'xiaole-pic.png');
+
+      var home = document.createElement('a');
+      home.href = '/index.html';
+      home.textContent = '回到主页';
+      bar.appendChild(home);
+
+      if (back) {
+        var backBtn = document.createElement('a');
+        backBtn.href = back;
+        backBtn.textContent = from ? ('回到' + from) : '回到来源';
+        bar.appendChild(backBtn);
+      }
+
+      var dl = document.createElement('button');
+      dl.type = 'button';
       dl.textContent = '保存图片';
+      dl.addEventListener('click', function () {
+        var a = document.createElement('a');
+        a.href = img;
+        a.download = 'xiaole-pic.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
       bar.appendChild(dl);
       card.appendChild(bar);
-    };
-    el.onerror = function () {
-      card.innerHTML = '<div class="err">这张图片加载失败，可能已过期。</div>';
-    };
-    el.src = img;
-  })();
+    }
+  };
+  el.onerror = function () {
+    card.innerHTML = '<div class="err">这张图片加载失败，可能已过期。</div>';
+  };
+  el.src = img;
+
+  /* ===== 自定义右键菜单（禁用浏览器默认菜单）===== */
+  var menu = document.getElementById('xlp-menu');
+  function closeMenu() { menu.classList.remove('on'); menu.innerHTML = ''; }
+
+  function menuItem(label, onClick) {
+    var b = document.createElement('button');
+    b.textContent = label;
+    b.addEventListener('click', function () { closeMenu(); onClick(); });
+    return b;
+  }
+
+  document.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    closeMenu();
+    // 在新标签页打开：仍是本站页面，仅切全屏查看模式（铺满标签页内容区）
+    menu.appendChild(menuItem('在新标签页全屏查看图片', function () {
+      var sep = location.search ? '&' : '?';
+      window.open(location.pathname + location.search + sep + 'view=full', '_blank');
+    }));
+    menu.appendChild(menuItem('保存图片', function () {
+      var a = document.createElement('a');
+      a.href = img; a.download = 'xiaole-pic.png';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }));
+    menu.appendChild(menuItem('复制图片链接', function () {
+      try { navigator.clipboard.writeText(location.href); } catch (err) {}
+    }));
+    if (back) menu.appendChild(menuItem(from ? ('回到' + from) : '回到来源', function () { location.href = back; }));
+    menu.appendChild(menuItem('回到主页', function () { location.href = '/index.html'; }));
+
+    menu.classList.add('on');
+    var r = menu.getBoundingClientRect();
+    var x = Math.min(e.clientX, window.innerWidth - r.width - 8);
+    var y = Math.min(e.clientY, window.innerHeight - r.height - 8);
+    menu.style.left = Math.max(8, x) + 'px';
+    menu.style.top = Math.max(8, y) + 'px';
+  });
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('scroll', closeMenu, true);
+})();
 </script>
 </body>
 </html>

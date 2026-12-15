@@ -1184,13 +1184,13 @@
         return;
       }
 
-      // 图片卡片：复制分享链接（share-pic.html?img=）
+      // 图片卡片：复制分享链接（share-pic.html?p= 短码）
       var linkBtn = e.target.closest ? e.target.closest('.xlp-img-copy-link') : null;
       if (linkBtn) {
         var iwrap = linkBtn.closest('.xlp-msg-image');
         var iimg = iwrap && iwrap.querySelector('img');
         var src = (iimg && (iimg.dataset.orig || iimg.src)) || '';
-        var shareUrl = 'https://xiaole.leleleling.site/share-pic.html?img=' + encodeURIComponent(src);
+        var shareUrl = U.picShareUrl(src);
         navigator.clipboard.writeText(shareUrl).then(function () {
           linkBtn.textContent = T('common.copied');
           setTimeout(function () { linkBtn.textContent = T('common.copyLink'); }, 1200);

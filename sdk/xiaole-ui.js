@@ -828,11 +828,11 @@
         return;
       }
 
-      // 图片卡片：复制分享链接（share-pic.html?img=）
+      // 图片卡片：复制分享链接（share-pic.html?p= 短码）
       var linkBtn = e.target.closest ? e.target.closest('.xl-img-copy-link') : null;
       if (linkBtn) {
         var src = linkBtn.getAttribute('data-url') || linkBtn.getAttribute('data-src') || '';
-        var shareUrl = 'https://xiaole.leleleling.site/share-pic.html?img=' + encodeURIComponent(src);
+        var shareUrl = U.picShareUrl(src);
         navigator.clipboard.writeText(shareUrl).then(function () {
           linkBtn.textContent = T('common.copied');
           setTimeout(function () { linkBtn.textContent = T('common.copyLink'); }, 1200);
