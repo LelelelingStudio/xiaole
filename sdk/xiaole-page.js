@@ -140,8 +140,11 @@
     }
     sendBtn.addEventListener('click', submit);
 
+    var inputComposing = false;
+    inputEl.addEventListener('compositionstart', function () { inputComposing = true; });
+    inputEl.addEventListener('compositionend', function () { inputComposing = false; });
     inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !inputComposing) {
         e.preventDefault();
         submit();
       }
@@ -524,6 +527,31 @@
     if (node && node.parentNode) node.parentNode.removeChild(node);
   }
 
+  // canvas 画图 → 剪贴板；跨域图污染画布时回调失败，由调用方降级
+  function copyImageToClipboard(src, done) {
+    if (!src || !navigator.clipboard || !window.ClipboardItem) { done(false); return; }
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var c = document.createElement('canvas');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0);
+        c.toBlob(function (blob) {
+          if (!blob) { done(false); return; }
+          try {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+              function () { done(true); },
+              function () { done(false); }
+            );
+          } catch (e) { done(false); }
+        }, 'image/png');
+      } catch (e) { done(false); }
+    };
+    im.onerror = function () { done(false); };
+    im.src = src;
+  }
+
   function renderImageCard(res, imgId, prompt) {
     var wrap = U.el('div', 'xlp-msg xlp-msg-assistant');
     wrap.innerHTML =
@@ -532,6 +560,8 @@
       '<span class="xlp-img-wrap"></span>' +
       '<span class="xlp-img-cap"></span>' +
       '<div class="xlp-img-bar"><a class="xlp-download" download="xiaole.png">' + T('common.saveImage') + '</a>' +
+      '<button class="xlp-img-copy-link" type="button">' + T('common.copyLink') + '</button>' +
+      '<button class="xlp-img-copy-img" type="button">' + T('common.copyImage') + '</button>' +
       '<button class="xlp-img-retry" type="button">' + T('page.regen') + '</button></div>' +
       '</div>';
 
@@ -781,7 +811,9 @@
     inputEl.style.height = 'auto';
     pendingImgs = [];
     renderAttach();
+    setImgPanel(false);
     addMessage('user', text, { instant: true });
+    if (inputEl) inputEl.focus();
     if (NS.character && NS.character.react) NS.character.react('happy');
     // 绑定发起会话，回答回来时不会串台
     var sendConvId = U.convs.currentId();
@@ -1149,6 +1181,36 @@
             copyBtn.textContent = T('common.copyFail');
           }
         }
+        return;
+      }
+
+      // 图片卡片：复制分享链接（share-pic.html?img=）
+      var linkBtn = e.target.closest ? e.target.closest('.xlp-img-copy-link') : null;
+      if (linkBtn) {
+        var iwrap = linkBtn.closest('.xlp-msg-image');
+        var iimg = iwrap && iwrap.querySelector('img');
+        var src = (iimg && (iimg.dataset.orig || iimg.src)) || '';
+        var shareUrl = 'https://xiaole.leleleling.site/share-pic.html?img=' + encodeURIComponent(src);
+        navigator.clipboard.writeText(shareUrl).then(function () {
+          linkBtn.textContent = T('common.copied');
+          setTimeout(function () { linkBtn.textContent = T('common.copyLink'); }, 1200);
+        }).catch(function () {
+          linkBtn.textContent = T('common.copyFail');
+          setTimeout(function () { linkBtn.textContent = T('common.copyLink'); }, 1200);
+        });
+        return;
+      }
+
+      // 图片卡片：复制图片本身（canvas → ClipboardItem，失败回退）
+      var imgBtn = e.target.closest ? e.target.closest('.xlp-img-copy-img') : null;
+      if (imgBtn) {
+        var w2 = imgBtn.closest('.xlp-msg-image');
+        var im2 = w2 && w2.querySelector('img');
+        var src2 = (im2 && (im2.dataset.orig || im2.src)) || '';
+        copyImageToClipboard(src2, function (ok) {
+          imgBtn.textContent = ok ? T('common.copied') : T('common.copyFail');
+          setTimeout(function () { imgBtn.textContent = T('common.copyImage'); }, 1400);
+        });
       }
     });
 

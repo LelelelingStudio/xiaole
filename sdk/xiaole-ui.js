@@ -160,8 +160,11 @@
       UI.close();
     });
 
+    var inputComposing = false;
+    inputEl.addEventListener('compositionstart', function () { inputComposing = true; });
+    inputEl.addEventListener('compositionend', function () { inputComposing = false; });
     inputEl.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !inputComposing) {
         e.preventDefault();
         submit();
       }
@@ -537,6 +540,8 @@
     if (NS.character && NS.character.wave && Math.random() < 0.7) {
       setTimeout(function () { NS.character.wave(); }, 280);
     }
+    // 打开时消息列表为空，补一句本地欢迎语（不进上下文、不请求后端）
+    if (listEl && !listEl.innerHTML.trim()) renderWelcome();
     open = true;
     bubble.classList.add('xl-open');
     U.sound.play('open');
@@ -820,8 +825,57 @@
             setTimeout(function () { copyBtn.textContent = T('common.copy'); }, 1200);
           } catch (err) {}
         }
+        return;
+      }
+
+      // 图片卡片：复制分享链接（share-pic.html?img=）
+      var linkBtn = e.target.closest ? e.target.closest('.xl-img-copy-link') : null;
+      if (linkBtn) {
+        var src = linkBtn.getAttribute('data-url') || linkBtn.getAttribute('data-src') || '';
+        var shareUrl = 'https://xiaole.leleleling.site/share-pic.html?img=' + encodeURIComponent(src);
+        navigator.clipboard.writeText(shareUrl).then(function () {
+          linkBtn.textContent = T('common.copied');
+          setTimeout(function () { linkBtn.textContent = T('common.copyLink'); }, 1200);
+        }).catch(function () {});
+        return;
+      }
+
+      // 图片卡片：复制图片本身（canvas → ClipboardItem，失败则回退复制链接）
+      var imgBtn = e.target.closest ? e.target.closest('.xl-img-copy-img') : null;
+      if (imgBtn) {
+        var imgSrc = imgBtn.getAttribute('data-src') || '';
+        copyImageToClipboard(imgSrc, function (ok) {
+          imgBtn.textContent = ok ? T('common.copied') : T('common.copyFail');
+          setTimeout(function () { imgBtn.textContent = T('common.copyImage'); }, 1400);
+        });
+        return;
       }
     });
+  }
+
+  // canvas 画图 → 剪贴板；跨域图会污染画布，此时回退复制分享链接
+  function copyImageToClipboard(src, done) {
+    if (!src || !navigator.clipboard || !window.ClipboardItem) { done(false); return; }
+    var im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = function () {
+      try {
+        var c = document.createElement('canvas');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d').drawImage(im, 0, 0);
+        c.toBlob(function (blob) {
+          if (!blob) { done(false); return; }
+          try {
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+              function () { done(true); },
+              function () { done(false); }
+            );
+          } catch (e) { done(false); }
+        }, 'image/png');
+      } catch (e) { done(false); }
+    };
+    im.onerror = function () { done(false); };
+    im.src = src;
   }
 
   function addImageMessage(res, prompt) {
@@ -838,6 +892,8 @@
       '</span>' +
       (prompt ? '<span class="xl-img-cap">' + T('page.imgCaption', { prompt: U.escape(prompt) }) + '</span>' : '') +
       '<button class="xl-img-retry" type="button">' + T('page.regen') + '</button>' +
+      '<button class="xl-img-copy-img" type="button" data-src="' + U.escape(display) + '">' + T('common.copyImage') + '</button>' +
+      '<button class="xl-img-copy-link" type="button" data-url="' + U.escape(res.url || display) + '">' + T('common.copyLink') + '</button>' +
       '<a class="xl-img-download" href="' + save + '" download="xiaole.png">' + T('common.saveImage') + '</a>' +
       '</div>';
     var retryEl = wrap.querySelector('.xl-img-retry');
@@ -1036,6 +1092,8 @@
     inputEl.value = '';
     pendingImgs = [];
     renderAttach();
+    UI.toggleImagePanel(false);
+    if (inputEl) inputEl.focus();
     if (NS.character && NS.character.react) NS.character.react('happy');
     addMessage('user', text, { instant: true });
     var sendConvId = U.convs.currentId();

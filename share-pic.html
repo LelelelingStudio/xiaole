@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片分享 · 小了</title>
+<style>
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #f5f8ff;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px; box-sizing: border-box;
+  }
+  .card {
+    background: #fff; border-radius: 18px; padding: 18px;
+    box-shadow: 0 8px 30px rgba(90, 120, 190, .12);
+    max-width: min(92vw, 720px); width: 100%; text-align: center;
+  }
+  .card img { max-width: 100%; border-radius: 12px; display: block; margin: 0 auto; }
+  .bar { margin-top: 14px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .bar button, .bar a {
+    height: 32px; padding: 0 16px; border-radius: 16px; border: 1px solid #e2eaf8;
+    background: #fbfdff; color: #4a6fae; font-size: 13px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .bar button:hover, .bar a:hover { background: #eef3ff; }
+  .err { color: #8b98b4; padding: 40px 20px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="card" id="card"><div class="err">图片地址缺失</div></div>
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    var img = p.get('img') || '';
+    var card = document.getElementById('card');
+    if (!img) { card.innerHTML = '<div class="err">图片地址缺失，从分享链接打开即可查看。</div>'; return; }
+    // 允许本站与图片代理的相对/绝对地址，其它外链直接交给浏览器（跨域展示不受限）
+    var el = new Image();
+    el.alt = '分享的图片';
+    el.onload = function () {
+      card.innerHTML = '';
+      card.appendChild(el);
+      var bar = document.createElement('div');
+      bar.className = 'bar';
+      var dl = document.createElement('a');
+      dl.className = 'bar-dl';
+      dl.href = img;
+      dl.setAttribute('download', 'xiaole-pic.png');
+      dl.textContent = '保存图片';
+      bar.appendChild(dl);
+      card.appendChild(bar);
+    };
+    el.onerror = function () {
+      card.innerHTML = '<div class="err">这张图片加载失败，可能已过期。</div>';
+    };
+    el.src = img;
+  })();
+</script>
+</body>
+</html>

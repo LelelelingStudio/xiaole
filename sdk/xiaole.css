@@ -788,11 +788,12 @@
 }
 
 .xl-image-panel.xl-show {
-  max-height: 150px;
+  max-height: 240px;
   opacity: 1;
   padding-top: 10px;
   padding-bottom: 10px;
   border-width: 1px;
+  overflow-y: auto;
 }
 
 .xl-image-head {
@@ -911,6 +912,31 @@
 .xl-img-download:hover {
   text-decoration: underline;
 }
+
+/* 图片卡片按钮行 */
+.xl-img-copy-img,
+.xl-img-copy-link {
+  display: inline-block;
+  margin: 6px 6px 0 0;
+  padding: 3px 10px;
+  border: 1px solid #e2eaf8;
+  border-radius: 12px;
+  background: #fbfdff;
+  color: #4a6fae;
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.xl-img-copy-img:hover,
+.xl-img-copy-link:hover {
+  background: #eef3ff;
+  border-color: #c6d8f8;
+}
+
+/* 生图面板展开时允许内部滚动，避免内容被裁 */
+.xl-image-panel.xl-show::-webkit-scrollbar { width: 5px; }
+.xl-image-panel.xl-show::-webkit-scrollbar-thumb { background: #dbe4ff; border-radius: 3px; }
 
 /* ===== 云朵框内 Markdown ===== */
 .xl-msg .xl-p { margin: 0 0 6px; line-height: 1.65; }
