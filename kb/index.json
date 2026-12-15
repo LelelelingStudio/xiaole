@@ -154,6 +154,17 @@
         "清理工具",
         "磁盘清理"
       ]
+    },
+    {
+      "id": "drive",
+      "name": "drive 媒体收藏夹",
+      "site": "https://lelelelingstudio.github.io/drive/",
+      "aliases": [
+        "drive",
+        "媒体收藏夹",
+        "收藏夹",
+        "音视频收藏"
+      ]
     }
   ],
   "domains": {
@@ -169,6 +180,7 @@
     "photoedits.leleleling.site": "photoedits",
     "sudoku.leleleling.site": "sudoku",
     "cleaner.leleleling.site": "cleaner",
-    "science.leleleling.site": "lelele-science"
+    "science.leleleling.site": "lelele-science",
+    "lelelelingstudio.github.io": "drive"
   }
 }

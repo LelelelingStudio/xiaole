@@ -1,0 +1,13 @@
+{
+  "id": "drive",
+  "name": "drive 媒体收藏夹",
+  "site": "https://lelelelingstudio.github.io/drive/",
+  "aliases": [
+    "drive",
+    "媒体收藏夹",
+    "收藏夹",
+    "音视频收藏"
+  ],
+  "brief": "drive 媒体收藏夹：纯静态音视频收藏页（无后端），收录 8 个音视频。",
+  "detail": "drive 媒体收藏夹（https://lelelelingstudio.github.io/drive/）\n\n· 形态：纯静态网页，无后端，GitHub Pages 托管。\n· 收录：8 个音视频（视频 5、音频 3），含两首 Last Christmas 翻唱、坂本龙一《Merry Christmas Mr. Lawrence》小提琴/钢琴两版、Silent Night、馨香的没药、工作室介绍旧版存档、农场配乐测试存档。\n· 用法：列表挑选点开播放；倍速 0.01–100×（超出浏览器实际收敛）；视频按源提供 144p–1080p 清晰度档位；循环播放；每个内容有独立分享链接（?v=slug）。\n· 边界：小了看不到媒体文件本身，不能转写、不能听/看当前播放内容；具体时长/分辨率/音质以页面显示为准，不编造。"
+}
