@@ -42,6 +42,26 @@
     } catch (e) { return ''; }
   }
 
+  // 分享链接 ?v=slug：宿主页面（如 drive）在 window.MEDIA 里给清单，
+  // 匹配到就告诉模型"用户正在看哪一条"；只随本次请求走，不写历史。
+  function currentMediaContext() {
+    try {
+      var slug = new URLSearchParams(location.search).get('v');
+      if (!slug) return '';
+      var list = window.MEDIA;
+      if (!Array.isArray(list)) return '';
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i];
+        if (it && it.slug === slug) {
+          var kind = it.kind === 'audio' ? '音频' : '视频';
+          var dur = it.duration ? '，时长 ' + it.duration : '';
+          return '【当前正在观看】' + it.title + '（' + kind + dur + '）。用户通过这条内容的分享链接打开页面，回答围绕它，不要说自己在首页或看不到页面。';
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+
   // 组装 system 消息：只在开启新对话那一刻拼一次，后续不会重复叠加
   function buildSystemPrompt() {
     var base = C.basePrompt || '';
@@ -262,6 +282,26 @@
           }
         } else {
           reqMessages[i] = { role: 'user', content: msg.content + '\n\n' + handlers.context };
+        }
+        break;
+      }
+    }
+
+    // 分享链接 ?v=slug：把"正在观看哪条"随本次请求补到最后一条用户消息上
+    var mediaCtx = currentMediaContext();
+    if (mediaCtx) {
+      for (var mi = reqMessages.length - 1; mi >= 0; mi--) {
+        if (reqMessages[mi].role !== 'user') continue;
+        var mmsg = reqMessages[mi];
+        if (Array.isArray(mmsg.content)) {
+          for (var mk = 0; mk < mmsg.content.length; mk++) {
+            if (mmsg.content[mk].type === 'text') {
+              mmsg.content[mk] = { type: 'text', text: mmsg.content[mk].text + '\n\n' + mediaCtx };
+              break;
+            }
+          }
+        } else {
+          reqMessages[mi] = { role: 'user', content: mmsg.content + '\n\n' + mediaCtx };
         }
         break;
       }
