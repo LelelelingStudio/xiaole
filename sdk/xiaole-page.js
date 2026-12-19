@@ -724,6 +724,30 @@
     if (el) el.classList.remove('on');
   }
 
+  // 从旧站 al.leleleling.site 跳来（?from=al）时，弹一次迁移提示，记住不再弹
+  function maybeShowMigrateModal() {
+    var from = '';
+    try { from = new URLSearchParams(location.search).get('from') || ''; } catch (e) {}
+    if (from !== 'al') return;
+    try { if (localStorage.getItem('lelele-xiaole-al-migrate')) return; } catch (e) {}
+
+    var mask = U.el('div', 'xlp-migrate-mask');
+    var card = U.el('div', 'xlp-migrate-card');
+    card.innerHTML =
+      '<div class="xlp-migrate-title">' + T('page.migrateTitle') + '</div>' +
+      '<div class="xlp-migrate-body">' + T('page.migrateBody') + '</div>' +
+      '<button class="xlp-migrate-ok" type="button">' + T('page.migrateOk') + '</button>';
+    mask.appendChild(card);
+    document.body.appendChild(mask);
+
+    var close = function () {
+      mask.remove();
+      try { localStorage.setItem('lelele-xiaole-al-migrate', '1'); } catch (e) {}
+    };
+    card.querySelector('.xlp-migrate-ok').addEventListener('click', close);
+    mask.addEventListener('click', function (e) { if (e.target === mask) close(); });
+  }
+
   function setLocked(locked) {
     inputEl.disabled = locked;
     sendBtn.disabled = locked;
@@ -1348,5 +1372,8 @@
         tip(C.text.localNotice);
       }
     } catch (e) {}
+
+    // 旧站 al 跳来的迁移提示（一次性）
+    maybeShowMigrateModal();
   }
 })();

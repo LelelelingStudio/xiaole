@@ -1213,3 +1213,29 @@ body::before {
   .xlp-actions { flex: 0 0 auto !important; width: auto; }
   .xlp-actions .xlp-more-menu { max-width: calc(100vw - 32px); }
 }
+
+/* ===== 旧站 al 迁移提示弹窗 ===== */
+.xlp-migrate-mask {
+  position: fixed; inset: 0; z-index: 2000;
+  background: rgba(20, 28, 48, 0.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.xlp-migrate-card {
+  background: #fff; border-radius: 18px; padding: 24px;
+  max-width: 340px; width: 100%; text-align: center;
+  box-shadow: 0 16px 50px rgba(30, 44, 80, 0.28);
+}
+.xlp-migrate-title { font-size: 17px; font-weight: 700; color: #2c3550; margin-bottom: 10px; }
+.xlp-migrate-body { font-size: 14px; line-height: 1.7; color: #5a6478; margin-bottom: 18px; }
+.xlp-migrate-ok {
+  height: 38px; padding: 0 28px; border: none; border-radius: 19px;
+  background: #4f46e5; color: #fff; font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+.xlp-migrate-ok:hover { background: #4338ca; }
+.xlp-dark .xlp-migrate-card { background: #20242e; }
+.xlp-dark .xlp-migrate-title { color: #e7ecf9; }
+.xlp-dark .xlp-migrate-body { color: #9aa6bf; }

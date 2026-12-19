@@ -69,7 +69,7 @@
     'xiaole-extras.js'
   ];
 
-  var VERSION = '20261215b';
+  var VERSION = '20261219a';
 
   function injectCSS(href) {
     if (document.getElementById('xl-style')) return;
